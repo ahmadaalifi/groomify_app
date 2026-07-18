@@ -12,7 +12,8 @@
             <section class="panel panel-light reservation-main-card">
                 <div class="reservation-identity">
                     <div class="reservation-photo capster-photo--{{ $reservation->barber->slug }}"></div>
-                    <div>
+                    <div class="reservation-copy">
+                        <span class="eyebrow">Reservasi Aktif</span>
                         <h2>{{ $reservation->service->name }}</h2>
                         <p>Capster: <strong>{{ $reservation->barber->name }}</strong></p>
                     </div>
@@ -33,8 +34,10 @@
                         <strong>{{ $reservation->reserved_at->format('H:i') }} - {{ $reservation->ends_at->format('H:i') }}</strong>
                     </div>
                 </div>
-                <div class="divider divider-spaced"></div>
-                <p class="reservation-location">Jl. Komp. Permata Buah Batu Ruko 1 No.1, Lengkong, Kec. Bojongsoang, Kabupaten Bandung, Jawa Barat 40287</p>
+                <div class="reservation-location-card">
+                    <span>Lokasi</span>
+                    <p class="reservation-location">Jl. Komp. Permata Buah Batu Ruko 1 No.1, Lengkong, Kec. Bojongsoang, Kabupaten Bandung, Jawa Barat 40287</p>
+                </div>
 
                 <section class="service-detail-list">
                     <h3>Rincian Layanan</h3>

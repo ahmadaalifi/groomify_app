@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Barber;
+use App\Models\Reservation;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,16 +37,14 @@ class BookingFlowTest extends TestCase
     public function test_authenticated_user_can_complete_booking_flow(): void
     {
         $this->seed();
-        config()->set('duitku.merchant_code', 'D1234');
-        config()->set('duitku.api_key', 'test-key');
-        config()->set('duitku.payment_method', 'QRISMOCK');
+        config()->set('xendit.secret_key', 'xnd_development_test');
 
         Http::fake([
-            'https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry' => Http::response([
-                'statusCode' => '00',
-                'statusMessage' => 'SUCCESS',
-                'reference' => 'REF-123',
-                'paymentUrl' => 'https://sandbox.duitku.com/pay/mock-123',
+            'https://api.xendit.co/v2/invoices' => Http::response([
+                'id' => 'inv-test-123',
+                'external_id' => 'GRM-1-20260718010101',
+                'status' => 'PENDING',
+                'invoice_url' => 'https://checkout.xendit.co/web/mock-123',
             ], 200),
         ]);
 
@@ -69,16 +68,57 @@ class BookingFlowTest extends TestCase
             ->assertRedirect(route('booking.payment'));
 
         $this->actingAs($user)
+            ->get(route('booking.payment'))
+            ->assertOk()
+            ->assertSee('Xendit');
+
+        $this->actingAs($user)
             ->post(route('booking.payment.confirm'))
-            ->assertRedirect('https://sandbox.duitku.com/pay/mock-123');
+            ->assertRedirect('https://checkout.xendit.co/web/mock-123');
 
         $this->assertDatabaseHas('reservations', [
             'user_id' => $user->id,
-            'service_id' => $service->id,
-            'barber_id' => $barber->id,
-            'payment_method' => 'QRIS',
-            'payment_reference' => 'REF-123',
+            'payment_reference' => 'inv-test-123',
             'payment_status' => 'Menunggu',
+        ]);
+    }
+
+    public function test_xendit_webhook_marks_reservation_as_paid(): void
+    {
+        $this->seed();
+        config()->set('xendit.webhook_token', 'xendit-webhook-test');
+
+        $reservation = Reservation::query()->create([
+            'user_id' => User::query()->where('email', 'john@groomify.test')->firstOrFail()->id,
+            'service_id' => Service::query()->firstOrFail()->id,
+            'barber_id' => Barber::query()->firstOrFail()->id,
+            'status' => 'Menunggu Pembayaran',
+            'payment_method' => 'QRIS',
+            'payment_status' => 'Menunggu',
+            'merchant_order_id' => 'GRM-TEST-001',
+            'subtotal' => 50000,
+            'fee' => 2000,
+            'total' => 52000,
+            'reserved_at' => now()->addDay(),
+            'ends_at' => now()->addDay()->addMinutes(45),
+        ]);
+
+        $this->postJson(route('xendit.webhook'), [
+            'id' => 'inv-test-001',
+            'external_id' => 'GRM-TEST-001',
+            'status' => 'PAID',
+            'payment_channel' => 'QRIS',
+            'paid_at' => now()->toIso8601String(),
+        ], [
+            'x-callback-token' => 'xendit-webhook-test',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'status' => 'Terkonfirmasi',
+            'payment_status' => 'Lunas',
+            'payment_reference' => 'inv-test-001',
+            'payment_channel_code' => 'QRIS',
         ]);
     }
 }

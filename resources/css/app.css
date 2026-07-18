@@ -765,6 +765,11 @@ h3 {
     gap: 22px;
 }
 
+.reservation-detail-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr);
+    gap: 22px;
+}
+
 .summary-card {
     display: grid;
     gap: 18px;
@@ -942,37 +947,35 @@ h3 {
 
 .payment-instruction-grid {
     display: grid;
-    grid-template-columns: minmax(240px, 0.72fr) minmax(0, 1.28fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
 }
 
-.payment-qris-card,
 .payment-status-card {
     display: grid;
     gap: 12px;
 }
-
-.payment-qris-head,
 .payment-status-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
 }
-
-.qris-code {
-    width: 180px;
-    height: 180px;
+.payment-inline-note {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px;
     border-radius: 16px;
-    border: 1px solid #ece7df;
-    background:
-        linear-gradient(45deg, transparent calc(50% - 1px), rgba(0, 0, 0, 0.08) 50%, transparent calc(50% + 1px)),
-        linear-gradient(-45deg, transparent calc(50% - 1px), rgba(0, 0, 0, 0.08) 50%, transparent calc(50% + 1px)),
-        #fff;
+    background: #fbf8f2;
+    border: 1px solid rgba(221, 214, 203, 0.9);
 }
 
-.qris-code-light {
-    border-color: #dcd6ca;
+.payment-inline-note strong {
+    color: #8d7122;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
 }
 
 .payment-steps {
@@ -981,9 +984,21 @@ h3 {
     color: #514b42;
 }
 
+.payment-steps li + li {
+    margin-top: 8px;
+}
+
+.payment-steps strong {
+    color: #1f2023;
+}
+
 .payment-status-text {
     margin: 0;
     color: #625b50;
+}
+
+.payment-inline-note p {
+    margin: 0;
 }
 
 .payment-summary-card {
@@ -1030,6 +1045,26 @@ h3 {
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+}
+
+.payment-reference-box {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: #f8f4ec;
+}
+
+.payment-reference-box span {
+    color: #8a8377;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.payment-reference-box strong {
+    word-break: break-word;
 }
 
 .timer-pill {
@@ -1519,10 +1554,24 @@ th {
 .reservation-main-card {
     display: grid;
     gap: 20px;
+    padding: 24px;
+}
+
+.reservation-main-card h2 {
+    font-size: clamp(2rem, 3vw, 2.8rem);
+    line-height: 1.04;
+}
+
+.reservation-copy {
+    display: grid;
+    gap: 8px;
 }
 
 .reservation-identity {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr) auto;
     align-items: flex-start;
+    gap: 16px;
 }
 
 .reservation-photo {
@@ -1539,7 +1588,34 @@ th {
     gap: 18px;
 }
 
+.reservation-meta-grid {
+    padding-top: 6px;
+}
+
+.reservation-meta-grid strong {
+    display: block;
+    margin-top: 6px;
+}
+
+.reservation-location-card {
+    display: grid;
+    gap: 8px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: #fffdf8;
+}
+
+.reservation-location-card span {
+    color: #8f7222;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
 .reservation-location {
+    margin: 0;
     color: #665f57;
 }
 
@@ -1557,6 +1633,29 @@ th {
 
 .summary-card-payment {
     gap: 20px;
+    padding: 24px;
+}
+
+.summary-card-payment h2 {
+    font-size: clamp(1.9rem, 2.8vw, 2.5rem);
+    line-height: 1.08;
+}
+
+.summary-card-payment .bill-stack {
+    margin-top: 4px;
+}
+
+.summary-card-payment .mini-row {
+    align-items: flex-start;
+}
+
+.summary-card-payment .mini-row strong,
+.summary-card-payment .total-row strong {
+    text-align: right;
+}
+
+.summary-card-payment .btn {
+    width: 100%;
 }
 
 .review-page {

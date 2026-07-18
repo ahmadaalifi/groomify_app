@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DuitkuController;
 use App\Http\Controllers\GroomifyController;
+use App\Http\Controllers\XenditController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -22,6 +23,8 @@ Route::controller(GroomifyController::class)->group(function (): void {
 
 Route::post('/webhooks/duitku', [DuitkuController::class, 'webhook'])->name('duitku.webhook');
 Route::get('/payments/duitku/return', [DuitkuController::class, 'return'])->name('duitku.return');
+Route::post('/webhooks/xendit', [XenditController::class, 'webhook'])->name('xendit.webhook');
+Route::get('/payments/xendit/return', [XenditController::class, 'return'])->name('xendit.return');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');

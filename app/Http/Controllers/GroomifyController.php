@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Service;
 use App\Services\DuitkuService;
+use App\Services\XenditService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -194,14 +195,14 @@ class GroomifyController extends Controller
                 ],
                 'method' => [
                     'name' => 'QRIS',
-                    'detail' => 'Kamu akan diarahkan ke halaman pembayaran Duitku untuk scan QRIS.',
-                    'note' => 'Setelah transaksi berhasil, status reservasi akan diperbarui otomatis.',
+                    'detail' => 'Anda akan diarahkan ke halaman pembayaran Xendit dengan metode QRIS.',
+                    'note' => 'Setelah pembayaran berhasil, status reservasi akan diperbarui otomatis lewat webhook.',
                 ],
             ],
         ]);
     }
 
-    public function confirmPayment(Request $request, DuitkuService $duitku): RedirectResponse
+    public function confirmPayment(Request $request, XenditService $xendit): RedirectResponse
     {
         $selection = $this->bookingSelection($request);
 
@@ -214,7 +215,7 @@ class GroomifyController extends Controller
         $fee = 2000;
 
         try {
-            $reservation = DB::transaction(function () use ($request, $selection, $startsAt, $subtotal, $fee, $duitku) {
+            $reservation = DB::transaction(function () use ($request, $selection, $startsAt, $subtotal, $fee, $xendit) {
                 $reservation = Reservation::create([
                     'user_id' => $request->user()->id,
                     'service_id' => $selection['service']->id,
@@ -232,10 +233,10 @@ class GroomifyController extends Controller
 
                 $reservation->load(['service', 'barber', 'user']);
 
-                $transaction = $duitku->createTransaction(
+                $transaction = $xendit->createInvoice(
                     $reservation,
-                    route('duitku.webhook'),
-                    route('duitku.return')
+                    route('xendit.return'),
+                    route('booking.payment')
                 );
 
                 $reservation->update($transaction);

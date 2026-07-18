@@ -10,43 +10,35 @@
                     <div>
                         <span class="eyebrow">Pembayaran QRIS</span>
                         <h1>Selesaikan Pembayaran</h1>
-                        <p>Klik tombol di bawah untuk membuka halaman QRIS Duitku dan selesaikan pembayaran Anda.</p>
+                        <p>Tekan tombol di bawah untuk lanjut ke halaman pembayaran dan selesaikan pembayaran QRIS Anda.</p>
                     </div>
                     <span class="timer-pill">14:59</span>
                 </div>
                 <div class="payment-instruction-grid">
-                    <div class="payment-qris-card">
-                        <div class="payment-qris-head">
-                            <span class="detail-pill">QRIS</span>
-                            <strong>Bayar dengan scan QR</strong>
-                        </div>
-                        <div class="qris-code qris-code-light" aria-hidden="true"></div>
-                        <p>Dukung semua aplikasi pembayaran digital seperti GoPay, OVO, DANA, dan ShopeePay.</p>
-                        <div class="payment-channel-note">
-                            <span>Metode</span>
-                            <strong>QRIS via Duitku Sandbox</strong>
-                        </div>
-                    </div>
                     <div class="payment-status-card">
                         <div class="payment-status-head">
                             <strong>Status Pembayaran</strong>
                             <span class="status-chip status-chip-warning">Belum Dibayar</span>
                         </div>
-                        <p class="payment-status-text">Setelah tombol ditekan, Anda akan diarahkan ke halaman Duitku untuk menampilkan QRIS dan menyelesaikan transaksi.</p>
+                        <p class="payment-status-text">Pembayaran belum dibuat di halaman ini. Setelah lanjut, Anda bisa langsung scan QRIS dan bayar.</p>
                         <ol class="payment-steps">
-                            <li>Tekan tombol untuk membuat transaksi QRIS.</li>
-                            <li>Anda akan diarahkan ke halaman Duitku.</li>
-                            <li>Scan kode QRIS dari aplikasi pembayaran pilihan Anda.</li>
-                            <li>Setelah berhasil, status reservasi akan diperbarui otomatis.</li>
+                            <li>Tekan tombol <strong>Lanjut ke Pembayaran QRIS</strong>.</li>
+                            <li>Halaman pembayaran akan terbuka otomatis.</li>
+                            <li>Scan QRIS yang muncul lalu selesaikan pembayaran.</li>
+                            <li>Setelah sukses, status reservasi diperbarui otomatis di Groomify.</li>
                         </ol>
+                        <div class="payment-inline-note">
+                            <strong>Catatan</strong>
+                            <p>Jika setelah membayar status belum berubah, tunggu beberapa detik lalu buka lagi detail reservasi Anda.</p>
+                        </div>
                     </div>
                 </div>
                 <div class="split-actions split-actions-footer">
                     <form method="POST" action="{{ route('booking.payment.confirm') }}">
                         @csrf
-                        <button class="btn btn-dark wide-btn" type="submit">Lanjut ke QRIS</button>
+                        <button class="btn btn-dark wide-btn" type="submit">Lanjut ke Pembayaran QRIS</button>
                     </form>
-                    <a class="btn btn-outline" href="{{ route('booking.schedule') }}">Batalkan Pembayaran</a>
+                    <a class="btn btn-outline" href="{{ route('booking.schedule') }}">Kembali ke Jadwal</a>
                 </div>
             </section>
 
