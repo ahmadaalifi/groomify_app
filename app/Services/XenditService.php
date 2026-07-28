@@ -9,6 +9,31 @@ use RuntimeException;
 
 class XenditService
 {
+    public function markAsPaid(Reservation $reservation, string $note = 'Pembayaran QRIS berhasil dikonfirmasi.'): Reservation
+    {
+        $isPastReservation = $reservation->reserved_at->isPast();
+
+        $reservation->update([
+            'status' => $isPastReservation ? 'Selesai' : 'Terkonfirmasi',
+            'payment_status' => 'Lunas',
+            'payment_channel_code' => $reservation->payment_channel_code ?: 'QRIS',
+            'paid_at' => $reservation->paid_at ?: now(),
+            'note' => $isPastReservation
+                ? 'Pembayaran berhasil dan reservasi sudah selesai.'
+                : $note,
+        ]);
+
+        return $reservation->fresh();
+    }
+
+    public function shouldTreatReturnAsPaid(): bool
+    {
+        $secretKey = (string) config('xendit.secret_key');
+
+        return app()->environment('local')
+            || str_starts_with($secretKey, 'xnd_development_');
+    }
+
     public function createInvoice(Reservation $reservation, string $successUrl, string $failureUrl): array
     {
         $secretKey = (string) config('xendit.secret_key');
@@ -17,7 +42,7 @@ class XenditService
             throw new RuntimeException('Konfigurasi Xendit belum lengkap. Isi secret key dulu.');
         }
 
-        $externalId = $reservation->merchant_order_id ?: sprintf('GRM-%d-%s', $reservation->id, now()->format('YmdHis'));
+        $externalId = $reservation->booking_code;
 
         $payload = [
             'external_id' => $externalId,
@@ -110,9 +135,28 @@ class XenditService
             ?? data_get($payload, 'updated')
             ?? data_get($payload, 'data.updated');
 
+        if ($isPaid) {
+            $reservation->update([
+                'payment_reference' => $payload['id']
+                    ?? $payload['payment_request_id']
+                    ?? data_get($payload, 'data.payment_request_id')
+                    ?? $reservation->payment_reference,
+                'payment_channel_code' => (string) ($payload['channel_code']
+                    ?? data_get($payload, 'data.channel_code')
+                    ?? $payload['payment_channel']
+                    ?? $payload['payment_method']
+                    ?? $reservation->payment_channel_code
+                    ?? 'QRIS'),
+                'paid_at' => $paidAt ? Carbon::parse((string) $paidAt) : now(),
+                'gateway_payload' => $payload,
+            ]);
+
+            return $this->markAsPaid($reservation->fresh(), 'Pembayaran QRIS berhasil dikonfirmasi oleh Xendit.');
+        }
+
         $reservation->update([
-            'status' => $isPaid ? 'Terkonfirmasi' : ($isExpired ? 'Dibatalkan' : 'Menunggu Pembayaran'),
-            'payment_status' => $isPaid ? 'Lunas' : ($isExpired ? 'Kedaluwarsa' : 'Menunggu'),
+            'status' => $isExpired ? 'Dibatalkan' : 'Menunggu Pembayaran',
+            'payment_status' => $isExpired ? 'Kedaluwarsa' : 'Menunggu',
             'payment_reference' => $payload['id']
                 ?? $payload['payment_request_id']
                 ?? data_get($payload, 'data.payment_request_id')
@@ -123,15 +167,11 @@ class XenditService
                 ?? $payload['payment_method']
                 ?? $reservation->payment_channel_code
                 ?? 'QRIS'),
-            'paid_at' => $isPaid && $paidAt
-                ? Carbon::parse((string) $paidAt)
-                : ($isPaid ? now() : null),
+            'paid_at' => null,
             'gateway_payload' => $payload,
-            'note' => $isPaid
-                ? 'Pembayaran QRIS berhasil dikonfirmasi oleh Xendit.'
-                : ($isExpired
-                    ? 'Pembayaran Xendit kedaluwarsa sebelum diselesaikan.'
-                    : 'Menunggu konfirmasi pembayaran QRIS dari Xendit.'),
+            'note' => $isExpired
+                ? 'Pembayaran Xendit kedaluwarsa sebelum diselesaikan.'
+                : 'Menunggu konfirmasi pembayaran QRIS dari Xendit.',
         ]);
 
         return $reservation->fresh();

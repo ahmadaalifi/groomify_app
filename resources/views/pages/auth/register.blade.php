@@ -2,6 +2,7 @@
 
 @section('content')
     <div class="container auth-layout-page">
+        <a class="back-link back-link-strong" href="{{ route('home') }}">← Kembali ke Beranda</a>
         <section class="auth-split-card">
             <div class="auth-visual-panel auth-visual-barber">
                 <div class="auth-visual-copy">

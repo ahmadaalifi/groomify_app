@@ -3,9 +3,9 @@
 @section('content')
     <div class="container page-stack reservation-detail-page">
         <section class="page-intro">
-            <a class="back-link" href="{{ route('dashboard') }}">← Kembali ke Dashboard</a>
+            <a class="back-link back-link-strong" href="{{ route('history.index') }}">← Kembali ke Riwayat Reservasi</a>
             <span class="eyebrow">Detail Reservasi</span>
-            <h1>Order ID #GRM-{{ str_pad((string) $reservation->id, 4, '0', STR_PAD_LEFT) }}</h1>
+            <h1>Order ID #{{ $reservation->booking_code }}</h1>
         </section>
 
         <div class="reservation-detail-grid">
@@ -39,6 +39,18 @@
                     <p class="reservation-location">Jl. Komp. Permata Buah Batu Ruko 1 No.1, Lengkong, Kec. Bojongsoang, Kabupaten Bandung, Jawa Barat 40287</p>
                 </div>
 
+                @if ($reservation->payment_status === 'Menunggu' && $reservation->can_continue_payment)
+                    <div class="reservation-status-note">
+                        <span class="eyebrow">Menunggu Pembayaran</span>
+                        <strong>Selesaikan pembayaran dalam {{ gmdate('i:s', $reservation->payment_seconds_left) }}.</strong>
+                    </div>
+                @elseif ($reservation->payment_status === 'Lunas' && $reservation->status !== 'Selesai' && $reservation->service_seconds_left > 0)
+                    <div class="reservation-status-note">
+                        <span class="eyebrow">Menuju Jadwal Layanan</span>
+                        <strong>Mulai dalam {{ floor($reservation->service_seconds_left / 86400) > 0 ? floor($reservation->service_seconds_left / 86400).' hari ' : '' }}{{ floor(($reservation->service_seconds_left % 86400) / 3600) > 0 ? floor(($reservation->service_seconds_left % 86400) / 3600).' jam ' : '' }}{{ floor(($reservation->service_seconds_left % 3600) / 60) }} menit.</strong>
+                    </div>
+                @endif
+
                 <section class="service-detail-list">
                     <h3>Rincian Layanan</h3>
                     <div class="service-detail-grid">
@@ -58,12 +70,34 @@
                     <div class="mini-row"><span>Harga Layanan</span><strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong></div>
                     <div class="mini-row"><span>Biaya Layanan</span><strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong></div>
                     <div class="mini-row"><span>Metode Pembayaran</span><strong>{{ $reservation->payment_method }}</strong></div>
+                    <div class="mini-row"><span>Status Pembayaran</span><strong>{{ $reservation->payment_status }}</strong></div>
                 </div>
                 <div class="mini-row total-row"><span>Total</span><strong>Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong></div>
-                @if ($canReview)
-                    <a class="btn btn-outline" href="{{ route('reservations.review.create', $reservation) }}">Beri Review</a>
+                @if ($reservation->can_continue_payment)
+                    <div class="detail-action-stack">
+                        <a class="btn btn-dark btn-detail-action" href="{{ route('booking.payment.show', $reservation) }}">Lanjut Bayar</a>
+                        <form method="POST" action="{{ route('booking.payment.cancel', $reservation) }}">
+                            @csrf
+                            <button class="btn btn-outline btn-detail-action" type="submit">Batalkan</button>
+                        </form>
+                    </div>
+                @elseif ($canReview)
+                    <div class="review-cta-card">
+                        <span class="service-subtitle">Reservasi Selesai</span>
+                        <strong>Bagikan pengalaman Anda bersama {{ $reservation->barber->name }}.</strong>
+                        <a class="btn btn-dark btn-detail-action" href="{{ route('reservations.review.create', $reservation) }}">Beri Review</a>
+                    </div>
+                @elseif ($reservation->review)
+                    <div class="review-cta-card review-cta-card-readonly">
+                        <span class="service-subtitle">Ulasan Anda</span>
+                        <strong>★ {{ number_format($reservation->review->rating, 1) }} / 5</strong>
+                        <p>{{ $reservation->review->title ?: 'Terimakasih sudah memberikan ulasan.' }}</p>
+                    </div>
                 @endif
-                <a class="btn btn-gold" href="{{ route('booking.services') }}">Pesan Lagi</a>
+                <div class="detail-action-stack">
+                    <a class="btn btn-gold btn-detail-action" href="{{ route('booking.services') }}">Pesan Lagi</a>
+                    <a class="btn btn-outline btn-detail-action" href="{{ route('history.index') }}">Lihat Riwayat</a>
+                </div>
             </aside>
         </div>
     </div>

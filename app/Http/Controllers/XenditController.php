@@ -46,8 +46,20 @@ class XenditController extends Controller
 
     public function return(Request $request): RedirectResponse
     {
+        $reservationId = $request->session()->get('reservation.current_id');
+
+        if ($reservationId) {
+            $reservation = Reservation::query()->find($reservationId);
+            $xendit = app(XenditService::class);
+
+            if ($reservation && $reservation->payment_status !== 'Lunas' && $xendit->shouldTreatReturnAsPaid()) {
+                $xendit->markAsPaid($reservation, 'Pembayaran simulasi berhasil dikonfirmasi saat kembali dari halaman pembayaran.');
+            }
+        }
+
         return redirect()
             ->route('reservations.current')
-            ->with('status', 'Kamu sudah kembali dari halaman pembayaran Xendit. Status pembayaran akan otomatis diperbarui saat webhook masuk.');
+            ->with('status', 'Reservasi Anda sudah aktif. Silakan cek detail jadwal dan capster Anda di halaman ini.')
+            ->with('payment_popup', true);
     }
 }

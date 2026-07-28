@@ -7,10 +7,11 @@
                 <strong>Ingin Tampil Maksimal?</strong>
                 <p>Dapatkan diskon 15% untuk reservasi Anda berikutnya dengan Capster favorit.</p>
             </div>
-            <a class="btn btn-gold" href="{{ route('booking.services') }}">Reservasi Sekarang</a>
+            <a class="btn btn-gold btn-reserve-primary" href="{{ route('booking.services') }}">Reservasi Sekarang</a>
         </section>
 
         <section class="page-intro">
+            <a class="back-link back-link-strong" href="{{ route('home') }}">← Kembali ke Beranda</a>
             <h1>Riwayat Reservasi</h1>
             <p>Kelola dan tinjau kembali jadwal perawatan executive Anda.</p>
         </section>
@@ -56,7 +57,8 @@
                         <thead>
                             <tr>
                                 <th>No</th>
-                                <th>Tanggal</th>
+                                <th>Tanggal Reservasi</th>
+                                <th>Jadwal Layanan</th>
                                 <th>Capster</th>
                                 <th>Layanan</th>
                                 <th>Total</th>
@@ -68,6 +70,7 @@
                             @foreach ($history as $item)
                                 <tr>
                                     <td>{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</td>
+                                    <td>{{ $item->created_at->translatedFormat('d M Y, H:i') }}</td>
                                     <td>{{ $item->reserved_at->translatedFormat('d M Y, H:i') }}</td>
                                     <td>
                                         <div class="table-capster">
@@ -84,10 +87,17 @@
                                             'status-chip-danger' => $item->status === 'Dibatalkan',
                                             'status-chip-warning' => $item->status !== 'Selesai' && $item->status !== 'Dibatalkan',
                                         ])>{{ $item->status }}</span>
+                                        @if ($item->payment_status === 'Menunggu' && $item->can_continue_payment)
+                                            <div class="muted">Sisa bayar {{ gmdate('i:s', $item->payment_seconds_left) }}</div>
+                                        @elseif ($item->payment_status === 'Lunas' && $item->status !== 'Selesai' && $item->service_seconds_left > 0)
+                                            <div class="muted">Mulai dalam {{ floor($item->service_seconds_left / 3600) > 0 ? floor($item->service_seconds_left / 3600).' jam ' : '' }}{{ floor(($item->service_seconds_left % 3600) / 60) }} menit</div>
+                                        @endif
                                     </td>
                                     <td>
-                                        @if ($item->can_review)
-                                            <a class="btn btn-outline btn-table" href="{{ route('reservations.review.create', $item) }}">Beri Rating</a>
+                                        @if ($item->can_continue_payment)
+                                            <a class="btn btn-dark btn-table" href="{{ route('booking.payment.show', $item) }}">Lanjut Bayar</a>
+                                        @elseif ($item->can_review)
+                                            <a class="btn btn-gold btn-table btn-rate" href="{{ route('reservations.review.create', $item) }}">Beri Rating</a>
                                         @elseif ($item->review)
                                             <span class="rating-inline">★ {{ number_format($item->review->rating, 1) }}</span>
                                         @else

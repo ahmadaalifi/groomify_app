@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder
             [
                 'slug' => 'regular-service',
                 'name' => 'Regular Service',
-                'description' => "Groomy\'s Cut / Skin Fade / Long Trim",
+                'description' => "Groomy's Cut / Skin Fade / Long Trim",
                 'duration_minutes' => 45,
                 'price' => 50000,
                 'badge' => 'Essential',
@@ -72,6 +72,18 @@ class DatabaseSeeder extends Seeder
                 'name' => 'John',
                 'username' => 'john',
                 'phone' => '+62 822 9922 5991',
+                'role' => 'customer',
+                'password' => Hash::make('password123'),
+            ],
+        );
+
+        User::query()->updateOrCreate(
+            ['email' => 'admin@groomify.test'],
+            [
+                'name' => 'Admin Groomify',
+                'username' => 'admin',
+                'phone' => '+62 818 0397 4879',
+                'role' => 'admin',
                 'password' => Hash::make('password123'),
             ],
         );
@@ -142,6 +154,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'username' => 'testuser',
             'phone' => '+62 811 0000 0000',
+            'role' => 'customer',
             'password' => Hash::make('password123'),
         ]);
 
@@ -151,6 +164,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Fajar',
             'username' => 'fajar',
             'phone' => '+62 812 1000 2200',
+            'role' => 'customer',
             'password' => Hash::make('password123'),
         ]);
 

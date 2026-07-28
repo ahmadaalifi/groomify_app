@@ -17,7 +17,7 @@ class DuitkuService
             throw new RuntimeException('Konfigurasi Duitku belum lengkap. Isi merchant code dan API key dulu.');
         }
 
-        $merchantOrderId = $reservation->merchant_order_id ?: sprintf('GRM-%d-%s', $reservation->id, now()->format('YmdHis'));
+        $merchantOrderId = $reservation->booking_code;
         $amount = (int) $reservation->total;
         $signature = md5($merchantCode.$merchantOrderId.$amount.$apiKey);
         $basePayload = [

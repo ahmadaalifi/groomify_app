@@ -2,6 +2,7 @@
 
 @section('content')
     <div class="container auth-layout-page">
+        <a class="back-link back-link-strong" href="{{ route('home') }}">← Kembali ke Beranda</a>
         <section class="auth-split-card">
             <div class="auth-visual-panel auth-visual-barber">
                 <div class="auth-visual-copy">
@@ -24,7 +25,7 @@
                     <label>
                         <div class="label-row">
                             <span>Kata Sandi</span>
-                            <a href="#">Lupa Password?</a>
+                            <a href="{{ route('password.request') }}">Lupa Password?</a>
                         </div>
                         <input type="password" name="password" placeholder="••••••••">
                         @error('password')

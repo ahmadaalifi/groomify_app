@@ -1,51 +1,62 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-disc-theme="{{ session('disc_theme', 'steadiness') }}">
     <head>
+        @php
+            $host = request()->getHost();
+            $hasViteBuild = file_exists(public_path('build/manifest.json'));
+            $hasViteHot = file_exists(public_path('hot'));
+            $isTunnelRequest = str_contains($host, 'ngrok');
+            $useInlineAssets = $isTunnelRequest || (! $hasViteBuild && ! $hasViteHot);
+        @endphp
+
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ $title ?? 'GROOMIFY' }}</title>
         <meta name="description" content="GROOMIFY barbershop reservation interface.">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-        @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+        @if (! $useInlineAssets && ($hasViteBuild || $hasViteHot))
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @else
             <style>{!! file_get_contents(resource_path('css/app.css')) !!}</style>
         @endif
+        <style>{!! file_get_contents(resource_path('css/themes/disc-switcher.css')) !!}</style>
     </head>
     <body>
+        @include('themes.shared.disc-switcher')
         @php
             $navLinks = [
                 ['label' => 'Beranda', 'route' => 'home', 'key' => 'beranda', 'active' => request()->routeIs('home')],
                 ['label' => 'Layanan', 'href' => route('home').'#layanan', 'key' => 'layanan', 'active' => false],
                 ['label' => 'Capster', 'href' => route('home').'#capster', 'key' => 'capster', 'active' => false],
                 [
-                    'label' => 'Reservasi',
+                    'label' => 'Riwayat',
                     'href' => auth()->check() ? route('history.index') : route('login'),
                     'key' => 'reservasi',
-                    'active' => request()->routeIs('history.index', 'dashboard', 'profile.show', 'reservations.*', 'booking.schedule', 'booking.payment'),
+                    'active' => request()->routeIs('history.index', 'reservations.*', 'booking.services', 'booking.capsters', 'booking.schedule', 'booking.payment', 'booking.payment.*'),
                 ],
             ];
         @endphp
-
         <div class="site-shell">
             <header class="topbar">
                 <div class="container topbar-inner">
                     <a class="brandmark" href="{{ route('home') }}">
                         <img class="brandmark-image" src="{{ asset('images/groomify-logo.jpeg') }}" alt="Groomify">
+                        <div class="brandmark-copy">
+                            <strong>Groomify</strong>
+                        </div>
                     </a>
 
                     <nav class="desktop-nav">
                         @foreach ($navLinks as $link)
-                            <a href="{{ $link['href'] ?? route($link['route']) }}" data-nav-key="{{ $link['key'] }}" @class(['nav-link', 'is-active' => $link['active'] ?? request()->routeIs($link['route'])])>{{ $link['label'] }}</a>
+                            <a href="{{ $link['href'] ?? route($link['route']) }}" data-nav-key="{{ $link['key'] }}" @class(['nav-link', 'nav-link-reserve' => $link['key'] === 'reservasi', 'is-active' => $link['active'] ?? request()->routeIs($link['route'])])>{{ $link['label'] }}</a>
                         @endforeach
                     </nav>
-
                     <div class="nav-actions">
                         @auth
                             <a class="btn btn-outline btn-nav" href="{{ route('profile.show') }}">Profil</a>
-                            <form method="POST" action="{{ route('logout') }}">
+                            <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
                                 @csrf
                                 <button class="btn btn-outline btn-nav" type="submit">Keluar</button>
                             </form>
@@ -58,7 +69,7 @@
             </header>
 
             <main class="page-body">
-                @if (session('status'))
+                @if (session('status') && ! session('payment_popup') && ! session('reset_password_popup'))
                     <div class="container flash-wrap">
                         <div class="flash-message">{{ session('status') }}</div>
                     </div>
@@ -66,6 +77,31 @@
 
                 @yield('content')
             </main>
+
+            @if (session('payment_popup'))
+                <div class="flash-modal-overlay" data-flash-modal>
+                    <div class="flash-modal">
+                        <div class="flash-modal-icon">✓</div>
+                        <span class="eyebrow">Pembayaran Berhasil</span>
+                        <h2>Pembayaran Anda sudah diterima.</h2>
+                        <p>{{ session('status') }}</p>
+                        <button class="btn btn-gold wide-btn" type="button" data-dismiss-modal>Tutup</button>
+                    </div>
+                </div>
+            @endif
+
+            @if (session('reset_password_popup'))
+                <div class="flash-modal-overlay" data-flash-modal>
+                    <div class="flash-modal flash-modal-mail">
+                        <div class="flash-modal-icon">✉</div>
+                        <span class="eyebrow">Email Reset Terkirim</span>
+                        <h2>Cek inbox Anda sekarang.</h2>
+                        <p>Link untuk membuat password baru sudah dikirim ke <strong>{{ session('reset_password_popup.email') }}</strong>.</p>
+                        <p>Jika belum muncul, cek folder spam atau coba kirim ulang beberapa saat lagi.</p>
+                        <button class="btn btn-gold wide-btn" type="button" data-dismiss-modal>Tutup</button>
+                    </div>
+                </div>
+            @endif
 
             <footer class="site-footer">
                 <div class="container footer-grid">
@@ -94,5 +130,9 @@
                 </div>
             </footer>
         </div>
+
+        @if ($useInlineAssets)
+            <script>{!! file_get_contents(resource_path('js/app.js')) !!}</script>
+        @endif
     </body>
 </html>

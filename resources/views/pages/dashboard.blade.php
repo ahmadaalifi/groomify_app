@@ -7,7 +7,7 @@
                 <strong>Siap tampil rapi lagi?</strong>
                 <p>Atur reservasi berikutnya lebih cepat dan cek semua jadwal Anda di satu tempat.</p>
             </div>
-            <a class="btn btn-gold" href="{{ route('booking.services') }}">Reservasi Sekarang</a>
+            <a class="btn btn-gold btn-reserve-primary" href="{{ route('booking.services') }}">Reservasi Sekarang</a>
         </section>
 
         <section class="page-intro">
@@ -44,7 +44,7 @@
             <a class="shortcut-card" href="{{ route('booking.capsters') }}">Capster</a>
             <a class="shortcut-card" href="{{ route('history.index') }}">Riwayat</a>
             <a class="shortcut-card" href="{{ route('profile.show') }}">Profil</a>
-            <form action="{{ route('logout') }}" method="POST">
+            <form action="{{ route('logout') }}" method="POST" data-confirm-logout>
                 @csrf
                 <button class="shortcut-card" type="submit">Keluar</button>
             </form>
@@ -63,6 +63,11 @@
                             <div>
                                 <strong>{{ $item->service->name }}</strong>
                                 <p>{{ $item->reserved_at->translatedFormat('d M Y') }} · {{ $item->barber->name }}</p>
+                                @if ($item->can_review)
+                                    <a class="btn btn-gold btn-rate btn-rate-inline" href="{{ route('reservations.review.create', $item) }}">Beri Rating</a>
+                                @elseif ($item->review)
+                                    <span class="rating-inline">★ {{ number_format($item->review->rating, 1) }}</span>
+                                @endif
                             </div>
                             <strong>Rp {{ number_format($item->total, 0, ',', '.') }}</strong>
                         </div>

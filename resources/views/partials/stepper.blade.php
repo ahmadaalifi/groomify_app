@@ -7,10 +7,11 @@
     ];
 @endphp
 
-<div class="stepper">
+<div class="stepper" data-booking-stepper>
     @foreach ($labels as $index => $label)
         <a
             href="{{ $stepRoutes[$index] ?? '#' }}"
+            data-step-link
             @class([
                 'step',
                 'is-current' => $step === $index,

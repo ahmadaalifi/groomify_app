@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Reservation extends Model
 {
@@ -40,6 +41,101 @@ class Reservation extends Model
             'paid_at' => 'datetime',
             'gateway_payload' => 'array',
         ];
+    }
+
+    public function getBookingCodeAttribute(): string
+    {
+        if (filled($this->merchant_order_id)) {
+            return (string) $this->merchant_order_id;
+        }
+
+        return 'GRM-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function paymentDeadlineAt(): ?Carbon
+    {
+        return $this->created_at?->copy()->addMinutes(10);
+    }
+
+    public function paymentSecondsLeft(?Carbon $currentTime = null): int
+    {
+        $currentTime ??= Carbon::now(config('app.timezone'));
+        $deadline = $this->paymentDeadlineAt();
+
+        if (! $deadline) {
+            return 0;
+        }
+
+        return max(0, $currentTime->diffInSeconds($deadline, false));
+    }
+
+    public function serviceSecondsUntilStart(?Carbon $currentTime = null): int
+    {
+        $currentTime ??= Carbon::now(config('app.timezone'));
+
+        return max(0, $currentTime->diffInSeconds($this->reserved_at, false));
+    }
+
+    public function canContinuePayment(?Carbon $currentTime = null): bool
+    {
+        return $this->status === 'Menunggu Pembayaran'
+            && $this->payment_status === 'Menunggu'
+            && $this->paymentSecondsLeft($currentTime) > 0;
+    }
+
+    public function canBeCancelledByCustomer(?Carbon $currentTime = null): bool
+    {
+        return in_array($this->status, ['Menunggu Pembayaran', 'Terkonfirmasi'], true)
+            && ($this->payment_status !== 'Lunas' || $this->serviceSecondsUntilStart($currentTime) > 0);
+    }
+
+    public function getCapsterAttribute(): ?Barber
+    {
+        return $this->barber;
+    }
+
+    public function isConfirmedOrPaid(): bool
+    {
+        return $this->payment_status === 'Lunas'
+            || in_array($this->status, ['Terkonfirmasi', 'Selesai'], true);
+    }
+
+    public function estimatedWaitTime(?Carbon $currentTime = null): ?string
+    {
+        if (! $this->reserved_at || in_array($this->status, ['Selesai', 'Dibatalkan'], true)) {
+            return null;
+        }
+
+        $currentTime ??= Carbon::now(config('app.timezone'));
+
+        if ($this->ends_at && $currentTime->gte($this->reserved_at) && $currentTime->lte($this->ends_at)) {
+            return 'Waktu layanan tiba';
+        }
+
+        $secondsUntilStart = $currentTime->diffInSeconds($this->reserved_at, false);
+
+        if ($secondsUntilStart <= 0) {
+            return 'Waktu layanan tiba';
+        }
+
+        $days = intdiv($secondsUntilStart, 86400);
+        $hours = intdiv($secondsUntilStart % 86400, 3600);
+        $minutes = max(1, intdiv($secondsUntilStart % 3600, 60));
+        $parts = [];
+
+        if ($days > 0) {
+            $parts[] = $days.' Hari';
+        }
+
+        if ($hours > 0) {
+            $parts[] = $hours.' Jam';
+        }
+
+        if ($minutes > 0 || $parts === []) {
+            $parts[] = $minutes.' Menit';
+        }
+
+        return implode(' ', $parts);
     }
 
     public function user(): BelongsTo

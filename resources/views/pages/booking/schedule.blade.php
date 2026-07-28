@@ -4,6 +4,8 @@
     <div class="container page-stack booking-flow-page">
         @include('partials.stepper', ['step' => $step, 'stepRoutes' => $stepRoutes])
 
+        <a class="back-link back-link-strong" href="{{ route('booking.capsters') }}">← Kembali ke Capster</a>
+
         <div class="booking-layout-grid">
             <aside class="summary-card summary-card-sticky">
                 <h2>Ringkasan Reservasi</h2>
@@ -38,7 +40,7 @@
                 </div>
 
                 <div class="two-panel-grid booking-schedule-grid">
-                    <section class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}">
+                    <section class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}" data-selected-date="{{ $calendar['selectedDate'] }}" data-min-date="{{ $calendar['minDate'] }}">
                         <div class="calendar-head">
                             <div>
                                 <strong data-calendar-label>Oktober 2026</strong>
@@ -72,12 +74,12 @@
 
                 <form method="POST" action="{{ route('booking.schedule.store') }}" data-booking-summary>
                     @csrf
-                    <input type="hidden" name="date" value="">
+                    <input type="hidden" name="date" value="{{ $calendar['selectedDate'] }}">
                     <input type="hidden" name="time" value="{{ $selectedTime }}">
                     <div class="booking-summary-inline">
                         <div>
                             <span>Tanggal</span>
-                            <strong data-summary-date>8 Oktober 2026</strong>
+                            <strong data-summary-date>{{ $calendar['selectedDateLabel'] }}</strong>
                         </div>
                         <div>
                             <span>Jam</span>
