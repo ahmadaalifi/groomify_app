@@ -5,6 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ $title ?? 'Groomify Barbershop' }}</title>
         <meta name="description" content="Groomify Barbershop reservation interface.">
+        <link rel="icon" type="image/jpeg" href="{{ asset('images/groomify-logo.jpeg') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/groomify-logo.jpeg') }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -44,6 +46,7 @@
                         @auth
                             <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari Groomify?');">
                                 @csrf
+                                <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
                                 <button class="nav-item nav-button" type="submit">Logout</button>
                             </form>
                             <span class="customer-pill">{{ auth()->user()->name ?: 'Customer A' }}</span>

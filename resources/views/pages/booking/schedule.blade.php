@@ -63,7 +63,7 @@
                             <span class="slot-group-label">Pilih Slot Waktu</span>
                             <div class="slot-grid slot-grid-wide">
                                 @foreach ($slots as $slot)
-                                    <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $slot === $selectedTime, 'is-disabled' => $slot === '12:00 PM'])>
+                                    <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $slot === $selectedTime, 'is-disabled' => $slot === '12:00'])>
                                         {{ $slot }}
                                     </button>
                                 @endforeach
@@ -83,7 +83,7 @@
                         </div>
                         <div>
                             <span>Jam</span>
-                            <strong data-summary-time>11:00 AM WIB</strong>
+                            <strong data-summary-time>11:00 WIB</strong>
                         </div>
                     </div>
                     <div class="split-actions split-actions-footer">

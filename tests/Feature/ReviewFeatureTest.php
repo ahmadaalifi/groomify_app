@@ -138,4 +138,59 @@ class ReviewFeatureTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_influence_review_submit_redirects_back_to_reservation_detail_and_updates_barber_rating(): void
+    {
+        $this->seed();
+
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+        $service = Service::query()->firstOrFail();
+        $barber = Barber::query()->create([
+            'slug' => 'review-test-barber',
+            'name' => 'Review Test Barber',
+            'role' => 'Testing Barber',
+            'experience_years' => 2,
+            'rating' => 0,
+            'specialty' => 'Testing',
+            'availability_note' => 'Tersedia',
+            'sort_order' => 99,
+        ]);
+
+        $reservation = Reservation::query()->create([
+            'user_id' => $user->id,
+            'service_id' => $service->id,
+            'barber_id' => $barber->id,
+            'status' => 'Selesai',
+            'payment_method' => 'QRIS',
+            'payment_status' => 'Lunas',
+            'subtotal' => 100000,
+            'fee' => 2000,
+            'total' => 102000,
+            'reserved_at' => Carbon::parse('2026-07-28 10:00:00'),
+            'ends_at' => Carbon::parse('2026-07-28 10:45:00'),
+            'note' => 'Reservasi influence review.',
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['disc_theme' => 'influence'])
+            ->post(route('reservations.review.store', $reservation), [
+                'rating' => 4,
+                'title' => 'Nyaman',
+                'comment' => 'Pelayanannya nyaman dan hasilnya rapi sekali.',
+            ])
+            ->assertRedirect(route('reservations.show', $reservation).'#review-panel')
+            ->assertSessionHas('status', 'Ulasan berhasil dikirim.');
+
+        $this->assertDatabaseHas('reviews', [
+            'reservation_id' => $reservation->id,
+            'barber_id' => $barber->id,
+            'rating' => 4,
+            'title' => 'Nyaman',
+        ]);
+
+        $this->assertDatabaseHas('barbers', [
+            'id' => $barber->id,
+            'rating' => 4,
+        ]);
+    }
 }

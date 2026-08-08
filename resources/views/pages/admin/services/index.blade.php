@@ -2,95 +2,64 @@
 
 @section('content')
     <div class="page-stack admin-page-stack">
-        <div class="admin-management-grid">
-            <section class="table-panel admin-form-panel">
-                <div>
-                    <h2>Tambah Layanan</h2>
-                    <p class="muted">Tambahkan paket layanan baru untuk ditampilkan di aplikasi customer.</p>
-                </div>
-
-                <form class="form-grid" method="POST" action="{{ route('admin.services.store') }}">
-                    @csrf
-                    <label>
-                        <span>Nama Layanan</span>
-                        <input name="name" type="text" placeholder="Contoh: Signature Wash" required>
-                    </label>
-                    <label>
-                        <span>Deskripsi</span>
-                        <textarea name="description" placeholder="Jelaskan isi layanan ini." required></textarea>
-                    </label>
-                    <div class="two-columns">
-                        <label>
-                            <span>Durasi (menit)</span>
-                            <input name="duration_minutes" type="number" min="15" max="300" placeholder="60" required>
-                        </label>
-                        <label>
-                            <span>Harga</span>
-                            <input name="price" type="number" min="1" placeholder="85000" required>
-                        </label>
-                    </div>
-                    <label>
-                        <span>Badge</span>
-                        <input name="badge" type="text" placeholder="Best Seller">
-                    </label>
-                    <button class="btn btn-dark" type="submit">Tambah Layanan</button>
-                </form>
-            </section>
-
-            <section class="table-panel">
+        <section class="table-panel">
+            <div class="table-panel-top admin-table-toolbar admin-crud-toolbar">
                 <div>
                     <h2>Daftar Layanan</h2>
-                    <p class="muted">Edit nama, slug, harga, durasi, dan deskripsi layanan.</p>
+                    <p class="muted">Daftar layanan ditampilkan dalam tabel agar lebih mudah dikelola.</p>
                 </div>
 
-                <div class="admin-edit-list">
-                    @foreach ($services as $service)
-                        <article class="admin-edit-card">
-                            <div class="admin-edit-card-head">
-                                <div>
+                <a class="btn btn-dark" href="{{ route('admin.services.create') }}">Tambah Layanan</a>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Layanan</th>
+                            <th>Durasi</th>
+                            <th>Harga</th>
+                            <th>Badge</th>
+                            <th>Pemakaian</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($services as $service)
+                            <tr>
+                                <td>
                                     <strong>{{ $service->name }}</strong>
-                                    <p class="muted">{{ $service->slug }}</p>
-                                </div>
-                                <span class="detail-pill">{{ $service->badge ?: 'Layanan' }}</span>
-                            </div>
-
-                            <form class="form-grid" method="POST" action="{{ route('admin.services.update', $service) }}">
-                                @csrf
-                                @method('PATCH')
-                                <div class="two-columns">
-                                    <label>
-                                        <span>Nama</span>
-                                        <input name="name" type="text" value="{{ $service->name }}" required>
-                                    </label>
-                                    <label>
-                                        <span>Slug</span>
-                                        <input name="slug" type="text" value="{{ $service->slug }}" required>
-                                    </label>
-                                </div>
-                                <label>
-                                    <span>Deskripsi</span>
-                                    <textarea name="description" required>{{ $service->description }}</textarea>
-                                </label>
-                                <div class="two-columns">
-                                    <label>
-                                        <span>Durasi</span>
-                                        <input name="duration_minutes" type="number" min="15" max="300" value="{{ $service->duration_minutes }}" required>
-                                    </label>
-                                    <label>
-                                        <span>Harga</span>
-                                        <input name="price" type="number" min="1" value="{{ $service->price }}" required>
-                                    </label>
-                                </div>
-                                <label>
-                                    <span>Badge</span>
-                                    <input name="badge" type="text" value="{{ $service->badge }}">
-                                </label>
-                                <button class="btn btn-dark" type="submit">Simpan Perubahan</button>
-                            </form>
-                        </article>
-                    @endforeach
-                </div>
-            </section>
-        </div>
+                                    <div class="muted">{{ $service->slug }}</div>
+                                    <div class="muted">{{ \Illuminate\Support\Str::limit($service->description, 70) }}</div>
+                                </td>
+                                <td>{{ $service->duration_minutes }} menit</td>
+                                <td>Rp{{ number_format((int) $service->price, 0, ',', '.') }}</td>
+                                <td>{{ $service->badge ?: '-' }}</td>
+                                <td>
+                                    <strong>{{ $service->reservations_count }}</strong> reservasi
+                                    <div class="muted">{{ $service->reviews_count }} ulasan</div>
+                                </td>
+                                <td>
+                                    <div class="admin-table-actions">
+                                        <a class="btn btn-outline btn-table" href="{{ route('admin.services.edit', $service) }}">Edit</a>
+                                        <form method="POST" action="{{ route('admin.services.destroy', $service) }}" onsubmit="return confirm('Hapus layanan {{ addslashes($service->name) }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-outline btn-table btn-danger" type="submit">Hapus</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-copy">Belum ada layanan. Tambahkan layanan baru dari tombol di kanan atas.</div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 @endsection

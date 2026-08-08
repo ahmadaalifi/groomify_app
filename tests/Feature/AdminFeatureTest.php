@@ -23,7 +23,10 @@ class AdminFeatureTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Dashboard')
-            ->assertDontSee('Lihat App Customer');
+            ->assertDontSee('Lihat App Customer')
+            ->assertDontSee('Kelola Layanan')
+            ->assertDontSee('Kelola Capster')
+            ->assertDontSee('Kelola Reservasi');
 
         $this->actingAs($admin)
             ->get(route('admin.reservations.index'))
@@ -38,6 +41,21 @@ class AdminFeatureTest extends TestCase
             ->assertSee('Detail Reservasi');
     }
 
+    public function test_admin_can_read_customer_review_on_reservation_detail(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+        $reservation = Reservation::query()->has('review')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('Ulasan Customer')
+            ->assertSee('Hasilnya rapih')
+            ->assertSee('Diulas pada');
+    }
+
     public function test_customer_cannot_access_admin_area(): void
     {
         $this->seed();
@@ -46,7 +64,40 @@ class AdminFeatureTest extends TestCase
 
         $this->actingAs($customer)
             ->get(route('admin.dashboard'))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('error', 'Halaman ini hanya bisa diakses admin barbershop.');
+    }
+
+    public function test_non_admin_login_from_admin_intent_falls_back_to_home(): void
+    {
+        $this->seed();
+
+        $customer = User::query()->where('email', 'john@groomify.test')->firstOrFail();
+
+        $this->withSession([
+            'url.intended' => route('admin.dashboard'),
+        ])->post(route('login.store'), [
+            'login' => 'john@groomify.test',
+            'password' => 'password123',
+        ])->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($customer);
+    }
+
+    public function test_admin_login_ignores_customer_intended_url_and_goes_to_admin_dashboard(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+
+        $this->withSession([
+            'url.intended' => route('booking.payment'),
+        ])->post(route('login.store'), [
+            'login' => 'admin@groomify.test',
+            'password' => 'password123',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_admin_can_mark_paid_reservation_as_completed(): void
@@ -151,6 +202,203 @@ class AdminFeatureTest extends TestCase
             'role' => 'Senior Barber',
             'sort_order' => 5,
         ]);
+    }
+
+    public function test_admin_can_view_service_and_barber_management_pages(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+        $service = Service::query()->firstOrFail();
+        $barber = Barber::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.services.index'))
+            ->assertOk()
+            ->assertSee('Daftar Layanan')
+            ->assertSee('Tambah Layanan')
+            ->assertSee('Hapus');
+
+        $this->actingAs($admin)
+            ->get(route('admin.services.create'))
+            ->assertOk()
+            ->assertSee('Tambah Layanan Baru')
+            ->assertSee('Simpan Layanan');
+
+        $this->actingAs($admin)
+            ->get(route('admin.services.edit', $service))
+            ->assertOk()
+            ->assertSee('Edit Layanan')
+            ->assertSee($service->name);
+
+        $this->actingAs($admin)
+            ->get(route('admin.barbers.index'))
+            ->assertOk()
+            ->assertSee('Daftar Capster')
+            ->assertSee('Tambah Capster')
+            ->assertSee('Hapus');
+
+        $this->actingAs($admin)
+            ->get(route('admin.barbers.create'))
+            ->assertOk()
+            ->assertSee('Tambah Capster Baru')
+            ->assertSee('Simpan Capster');
+
+        $this->actingAs($admin)
+            ->get(route('admin.barbers.edit', $barber))
+            ->assertOk()
+            ->assertSee('Edit Capster')
+            ->assertSee($barber->name);
+
+        $customer = User::query()->where('role', 'customer')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.index'))
+            ->assertOk()
+            ->assertSee('Daftar Pelanggan')
+            ->assertSee('Tambah Pelanggan')
+            ->assertSee('Hapus');
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.create'))
+            ->assertOk()
+            ->assertSee('Tambah Pelanggan Baru')
+            ->assertSee('Simpan Pelanggan');
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.edit', $customer))
+            ->assertOk()
+            ->assertSee('Edit Pelanggan')
+            ->assertSee($customer->name);
+    }
+
+    public function test_admin_can_delete_unused_service_and_barber(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+        $service = Service::query()->create([
+            'name' => 'Temporary Service',
+            'slug' => 'temporary-service',
+            'description' => 'Dipakai untuk pengujian.',
+            'duration_minutes' => 30,
+            'price' => 45000,
+        ]);
+        $barber = Barber::query()->create([
+            'name' => 'TEMP',
+            'slug' => 'temp',
+            'role' => 'Junior Barber',
+            'experience_years' => 1,
+            'rating' => 4.2,
+            'specialty' => 'Basic cut',
+            'availability_note' => 'Standby',
+            'sort_order' => 99,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.services.destroy', $service))
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.barbers.destroy', $barber))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('services', ['id' => $service->id]);
+        $this->assertDatabaseMissing('barbers', ['id' => $barber->id]);
+    }
+
+    public function test_admin_can_create_update_and_delete_unused_customer(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->post(route('admin.customers.store'), [
+                'name' => 'Rizky Customer',
+                'username' => 'rizkycustomer',
+                'phone' => '+62 813 1111 2222',
+                'email' => 'rizky@groomify.test',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+            ])
+            ->assertRedirect();
+
+        $customer = User::query()->where('email', 'rizky@groomify.test')->firstOrFail();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'role' => 'customer',
+            'username' => 'rizkycustomer',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.customers.update', $customer), [
+                'name' => 'Rizky Update',
+                'username' => 'rizkyupdate',
+                'phone' => '+62 813 9999 0000',
+                'email' => 'rizky-update@groomify.test',
+                'password' => '',
+                'password_confirmation' => '',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'name' => 'Rizky Update',
+            'username' => 'rizkyupdate',
+            'email' => 'rizky-update@groomify.test',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.customers.destroy', $customer))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('users', ['id' => $customer->id]);
+    }
+
+    public function test_admin_cannot_delete_service_or_barber_that_is_already_used(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+        $service = Service::query()->firstOrFail();
+        $barber = Barber::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.services.destroy', $service))
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.barbers.destroy', $barber))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('services', ['id' => $service->id]);
+        $this->assertDatabaseHas('barbers', ['id' => $barber->id]);
+    }
+
+    public function test_admin_can_delete_customer_that_already_has_activity(): void
+    {
+        $this->seed();
+
+        $admin = User::query()->where('email', 'admin@groomify.test')->firstOrFail();
+        $customer = User::query()->where('email', 'john@groomify.test')->firstOrFail();
+        $reservationIds = Reservation::query()
+            ->where('user_id', $customer->id)
+            ->pluck('id');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.customers.destroy', $customer))
+            ->assertRedirect()
+            ->assertSessionHas('status', "Akun pelanggan {$customer->name} berhasil dihapus.");
+
+        $this->assertDatabaseMissing('users', ['id' => $customer->id]);
+
+        foreach ($reservationIds as $reservationId) {
+            $this->assertDatabaseMissing('reservations', ['id' => $reservationId]);
+        }
+
+        $this->assertDatabaseMissing('reviews', ['user_id' => $customer->id]);
     }
 
     public function test_dashboard_shows_quick_actions_for_paid_reservations(): void

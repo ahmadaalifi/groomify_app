@@ -68,20 +68,38 @@
                     </div>
                 </section>
 
-                @if ($reservation->review)
-                    <section class="service-detail-list">
-                        <h3>Ulasan Customer</h3>
-                        <div class="reservation-location-card">
-                            <span>Rating {{ number_format($reservation->review->rating, 1) }}/5</span>
-                            <p class="reservation-location">
-                                @if ($reservation->review->title)
-                                    <strong>{{ $reservation->review->title }}</strong><br>
-                                @endif
-                                {{ $reservation->review->comment }}
-                            </p>
+                <section class="service-detail-list">
+                    <h3>Ulasan Customer</h3>
+                    @if ($reservation->review)
+                        <div class="admin-review-card">
+                            <div class="admin-review-top">
+                                <div>
+                                    <span class="service-subtitle">Rating Pelanggan</span>
+                                    <div class="admin-review-stars" aria-label="Rating {{ number_format((float) $reservation->review->rating, 1) }} dari 5">
+                                        @for ($star = 1; $star <= 5; $star++)
+                                            <span class="{{ $reservation->review->rating >= $star ? 'is-filled' : '' }}">★</span>
+                                        @endfor
+                                        <strong>{{ number_format((float) $reservation->review->rating, 1) }}/5</strong>
+                                    </div>
+                                </div>
+                                <div class="admin-review-meta">
+                                    <span>Diulas pada</span>
+                                    <strong>{{ $reservation->review->created_at?->translatedFormat('d M Y, H:i') ?: '-' }}</strong>
+                                </div>
+                            </div>
+
+                            @if ($reservation->review->title)
+                                <h4>{{ $reservation->review->title }}</h4>
+                            @endif
+
+                            <p>{{ $reservation->review->comment }}</p>
                         </div>
-                    </section>
-                @endif
+                    @else
+                        <div class="admin-review-empty">
+                            Pelanggan belum memberikan ulasan untuk reservasi ini.
+                        </div>
+                    @endif
+                </section>
             </section>
 
             <aside class="summary-card summary-card-payment">

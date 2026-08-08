@@ -41,6 +41,6 @@
         </div>
     </section>
 
-    <section class="why-section"><div class="why-photo"></div><div><h2>Mengapa Pria Modern Memilih Groomify</h2><div class="why-points"><p><strong>◉ &nbsp; Ketersediaan Real-Time</strong><br>Lihat jadwal aktual capster favorit Anda dan pesan dalam hitungan detik tanpa panggilan telepon.</p><p><strong>★ &nbsp; Master Bersertifikat</strong><br>Setiap capster menjalani pemeriksaan teknis yang ketat untuk memastikan kualitas premium yang konsisten.</p><p><strong>↻ &nbsp; Pengarsipan Gaya</strong><br>Kami menyimpan catatan dan foto preferensi Anda sehingga Anda mendapatkan potongan yang sempurna, setiap saat.</p></div></div></section>
+    <section class="why-section"><div class="why-photo"></div><div><h2>Mengapa Pria Modern Memilih Groomify</h2><div class="why-points"><p><strong>◉ &nbsp; Ketersediaan Real-Time</strong><br>Lihat jadwal aktual capster favorit Anda dan pesan dalam hitungan detik tanpa panggilan telepon.</p><p><strong>★ &nbsp; Master Bersertifikat</strong><br>Setiap capster menjalani pemeriksaan teknis yang ketat untuk memastikan kualitas premium yang konsisten.</p></div></div></section>
 </div>
 @endsection

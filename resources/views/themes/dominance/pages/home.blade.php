@@ -75,7 +75,7 @@
                             <div>
                                 <div class="service-dark-head">
                                     <h3>{{ $service->display_name }}</h3>
-                                    <span>Lengkap</span>
+                                    <span aria-hidden="true">✂</span>
                                 </div>
                                 <p>{{ $service->benefit }}</p>
                                 <div class="service-dark-row">
@@ -106,15 +106,14 @@
             </div>
 
             <div class="capster-show-grid">
-                @foreach ($capsters->take(3) as $capster)
+                @foreach ($capsters->take(4) as $capster)
                     <article @class(['capster-tile', 'is-busy' => $capster->is_busy]) data-live-capster="{{ $capster->id }}">
                         <div class="capster-photo capster-photo--{{ $capster->slug }}">
                             <span @class(['availability-badge', 'is-muted' => $capster->is_busy]) data-live-capster-label>{{ $capster->availability_label }}</span>
                         </div>
                         <h3>{{ $capster->display_name }}</h3>
                         <div class="capster-rating-gmaps">
-                            <span class="star">★</span>
-                            <span class="rating-val">{{ number_format($capster->rating, 1) }}</span>
+                            <span class="rating-val">{{ number_format($capster->average_rating, 1) }}</span>
                             <span class="review-count">({{ $capster->reviews_count }} ulasan)</span>
                         </div>
                         <p data-live-capster-note>{{ $capster->availability_note }}</p>

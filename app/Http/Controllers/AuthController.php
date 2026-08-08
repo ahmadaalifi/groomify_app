@@ -6,8 +6,8 @@ use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Throwable;
@@ -16,9 +16,11 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view($this->themeView('login'));
+        return view($this->themeView('login'), [
+            'adminIntent' => $this->isAdminLoginIntent($request),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -28,6 +30,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $adminIntent = $request->boolean('admin_intent') || $this->isAdminLoginIntent($request);
         $field = filter_var($credentials['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         if (! Auth::attempt([$field => $credentials['login'], 'password' => $credentials['password']], true)) {
@@ -39,8 +42,21 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+        $intended = (string) $request->session()->get('url.intended', '');
 
-        return redirect()->intended($user && $user->isAdmin() ? route('admin.dashboard') : route('home'));
+        if ($user && ! $user->isAdmin() && ($adminIntent || $this->isAdminIntendedUrl($intended))) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('home');
+        }
+
+        if ($user && $user->isAdmin()) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->intended(route('home'));
     }
 
     public function register(): View
@@ -164,12 +180,19 @@ class AuthController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $theme = $this->logoutTheme($request);
+        $redirect = $this->logoutRedirect($request);
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        if ($theme !== null) {
+            $request->session()->put('disc_theme', $theme);
+        }
+
+        return redirect()->to($redirect);
     }
 
     private function passwordStatusMessage(string $status): string
@@ -191,6 +214,77 @@ class AuthController extends Controller
         }
 
         return "themes.{$theme}.pages.auth.{$page}";
+    }
+
+    private function logoutTheme(Request $request): ?string
+    {
+        $theme = $request->session()->get('disc_theme');
+
+        return in_array($theme, ['dominance', 'influence', 'steadiness'], true) ? $theme : null;
+    }
+
+    private function isAdminIntendedUrl(string $url): bool
+    {
+        if ($url === '') {
+            return false;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH);
+
+        if (! is_string($path) || $path === '') {
+            $path = $url;
+        }
+
+        return str_starts_with($path, '/admin');
+    }
+
+    private function isAdminLoginIntent(Request $request): bool
+    {
+        if ($request->boolean('admin_intent')) {
+            return true;
+        }
+
+        $intended = (string) $request->session()->get('url.intended', '');
+
+        if ($this->isAdminIntendedUrl($intended)) {
+            return true;
+        }
+
+        $referer = $request->headers->get('referer');
+
+        if (! is_string($referer) || $referer === '') {
+            return false;
+        }
+
+        $path = parse_url($referer, PHP_URL_PATH);
+
+        return is_string($path) && str_starts_with($path, '/admin');
+    }
+
+    private function logoutRedirect(Request $request): string
+    {
+        $redirect = (string) $request->input('redirect', '');
+
+        if ($redirect !== '' && str_starts_with($redirect, '/')) {
+            return $redirect;
+        }
+
+        $referer = $request->headers->get('referer');
+
+        if (! is_string($referer) || $referer === '') {
+            return route('home');
+        }
+
+        $path = parse_url($referer, PHP_URL_PATH);
+        $query = parse_url($referer, PHP_URL_QUERY);
+
+        if (! is_string($path) || ! str_starts_with($path, '/')) {
+            return route('home');
+        }
+
+        return is_string($query) && $query !== ''
+            ? $path.'?'.$query
+            : $path;
     }
 
     private function generateUsername(string $name, string $email): string

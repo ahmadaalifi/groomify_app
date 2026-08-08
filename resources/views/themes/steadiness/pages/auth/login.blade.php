@@ -13,8 +13,14 @@
             <div class="auth-form-panel">
                 <span class="eyebrow">Selamat Datang Kembali</span>
                 <h1>Silakan masuk untuk melanjutkan.</h1>
+                @if (session('status'))
+                    <div class="auth-alert">{{ session('status') }}</div>
+                @endif
                 <form class="form-grid" method="POST" action="{{ route('login.store') }}">
                     @csrf
+                    @if (!empty($adminIntent))
+                        <input type="hidden" name="admin_intent" value="1">
+                    @endif
                     <label>
                         <span>Email/No. HP</span>
                         <input type="text" name="login" value="{{ old('login') }}" placeholder="nama@email.com">

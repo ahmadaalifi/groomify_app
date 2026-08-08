@@ -11,8 +11,11 @@
                 $isUpcoming = $item->reserved_at->isFuture() && $item->status !== 'Dibatalkan' && $item->status !== 'Selesai';
                 $category = $isUpcoming ? 'upcoming' : 'completed';
                 $month = strtoupper($item->reserved_at->translatedFormat('M'));
+                $cardTarget = $item->status === 'Menunggu Pembayaran'
+                    ? route('booking.payment', ['reservation' => $item->id])
+                    : route('reservations.show', $item);
             @endphp
-              <article class="appointment-card" style="cursor: pointer;" data-history-card data-category="{{ $category }}" data-search="{{ strtolower($item->service->name.' '.$item->capster->name) }}" onclick="if(!event.target.closest('a') && !event.target.closest('form')) window.location.href='{{ route('reservations.show', $item) }}'">
+              <article class="appointment-card" style="cursor: pointer;" data-history-card data-category="{{ $category }}" data-search="{{ strtolower($item->service->name.' '.$item->capster->name) }}" onclick="if(!event.target.closest('a') && !event.target.closest('form')) window.location.href='{{ $cardTarget }}'">
                 <div class="appointment-date"><span>{{ $month }}</span><strong>{{ $item->reserved_at->format('d') }}</strong></div>
                 <div class="appointment-info">
                     <div class="appointment-badges" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -41,22 +44,25 @@
                         </p>
                     @endif
                 </div>
-                <div class="appointment-action">
+                <div class="appointment-action" onclick="event.stopPropagation()">
                     <b>Rp{{ number_format($item->total, 0, ',', '.') }}</b>
-                    @if ($item->status === 'Dibatalkan')
-                        <a class="btn btn-outline" href="{{ route('booking.services') }}">Pesan Kembali</a>
-                    @elseif ($item->status === 'Menunggu Pembayaran')
-                        <div class="appointment-buttons" style="display: flex; flex-direction: column; gap: 8px; width: 193px;">
-                            @if ($item->payment_url)
-                                <a class="btn btn-gold" style="min-width: 0 !important; width: 100% !important;" href="{{ $item->payment_url }}">Bayar Sekarang</a>
-                            @endif
-                            <form action="{{ route('reservations.cancel', $item) }}" method="POST" style="width: 100%;">
+                        @if ($item->status === 'Dibatalkan')
+                            <a class="btn btn-outline" href="{{ route('booking.services') }}">Pesan Kembali</a>
+                        @elseif ($item->status === 'Menunggu Pembayaran')
+                            <div class="appointment-buttons" style="display: flex; flex-direction: column; gap: 8px; width: 193px;">
+                                <a class="btn btn-gold" style="min-width: 0 !important; width: 100% !important;" href="{{ route('booking.payment', ['reservation' => $item->id]) }}">Bayar Sekarang</a>
+                            <form action="{{ route('booking.payment.cancel.current') }}" method="POST" style="width: 100%;">
                                 @csrf
-                                <button type="submit" class="btn btn-outline btn-cancel" style="min-width: 0 !important; width: 100% !important;" onclick="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini?')">Batal</button>
+                                <input type="hidden" name="reservation" value="{{ $item->id }}">
+                                <button type="submit" class="btn btn-outline btn-cancel" style="min-width: 0 !important; width: 100% !important;" onclick="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini?')">Batalkan</button>
                             </form>
                         </div>
                     @elseif ($isUpcoming)
                         <a class="btn btn-outline" href="{{ route('reservations.show', $item) }}">Lihat Detail</a>
+                    @elseif ($item->can_review)
+                        <a class="btn btn-gold" href="{{ route('reservations.show', $item) }}#review-panel">Beri Ulasan</a>
+                    @elseif ($item->review)
+                        <span class="is-paid" style="min-width: 0; text-align: center;">★ {{ number_format($item->review->rating, 1) }}</span>
                     @else
                         <a class="btn btn-outline" href="{{ route('booking.services') }}">Pesan Kembali</a>
                     @endif

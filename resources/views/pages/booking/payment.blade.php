@@ -37,7 +37,8 @@
                 </div>
                 <div class="bill-stack">
                     <div class="mini-row"><span>Subtotal</span><strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong></div>
-                    <div class="mini-row"><span>Biaya Layanan</span><strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Platform Fee ({{ $reservation->platform_fee_percent }}%)</span><strong>Rp {{ number_format($reservation->platform_fee_amount, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Service Fee</span><strong>Rp {{ number_format($reservation->service_fee_amount, 0, ',', '.') }}</strong></div>
                 </div>
                 <div class="mini-row total-row"><span>Total Bayar</span><strong>Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong></div>
                 <div class="summary-help-card">
@@ -89,9 +90,9 @@
                                 <li>Lanjutkan pembayaran QRIS pada draft baru.</li>
                             </ol>
                         @else
-                            <p class="payment-status-text">Tekan tombol lanjut, lalu scan QRIS di halaman pembayaran untuk menyelesaikan transaksi.</p>
+                            <p class="payment-status-text">Tekan tombol bayar, lalu scan QRIS di halaman payment gateway untuk menyelesaikan transaksi.</p>
                             <ol class="payment-steps">
-                                <li>Tekan tombol <strong>Lanjut ke Pembayaran QRIS</strong>.</li>
+                                <li>Tekan tombol <strong>Bayar dengan QRIS</strong>.</li>
                                 <li>Halaman pembayaran QRIS akan terbuka otomatis.</li>
                                 <li>Scan QRIS dan selesaikan pembayaran sesuai total tagihan.</li>
                                 <li>Setelah berhasil, status reservasi akan berubah menjadi lunas.</li>
@@ -102,16 +103,14 @@
 
                 <div class="split-actions split-actions-footer">
                     @if ($reservation->can_continue_payment)
-                        <form method="POST" action="{{ route('booking.payment.confirm', $reservation) }}">
+                        <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ $reservation->payment_url ?: route('reservations.payment.confirm', $reservation) }}">Bayar dengan QRIS</a>
+                        <form method="POST" action="{{ route('booking.payment.cancel.current') }}">
                             @csrf
-                            <button class="btn btn-dark wide-btn btn-reserve-primary" type="submit">Lanjut ke Pembayaran QRIS</button>
-                        </form>
-                        <form method="POST" action="{{ route('booking.payment.cancel', $reservation) }}">
-                            @csrf
+                            <input type="hidden" name="reservation" value="{{ $reservation->id }}">
                             <button class="btn btn-outline" type="submit">Batalkan</button>
                         </form>
                     @elseif ($reservation->payment_status === 'Lunas')
-                        <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ route('reservations.show', $reservation) }}">Lihat Detail Reservasi</a>
+                        <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ route('reservations.current') }}">Lihat Detail Reservasi</a>
                         <a class="btn btn-outline" href="{{ route('history.index') }}">Ke Riwayat</a>
                     @else
                         <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ route('booking.services') }}">Buat Reservasi Baru</a>

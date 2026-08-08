@@ -94,7 +94,7 @@
 
                 <!-- Beri Ulasan / Review Form -->
                 @if ($canReview)
-                    <div class="review-form-section-new">
+                    <div class="review-form-section-new" id="review-panel">
                         <div class="review-divider-new"></div>
                         <h3 class="review-panel-title">Beri Ulasan Anda</h3>
                         <form method="POST" action="{{ route('reservations.review.store', $reservation) }}" class="review-form-new">
@@ -122,7 +122,7 @@
                     </div>
                 @elseif ($reservation->review)
                     <!-- Tampilkan Ulasan yang Sudah Ada -->
-                    <div class="review-form-section-new">
+                    <div class="review-form-section-new" id="review-panel">
                         <div class="review-divider-new"></div>
                         <h3 class="review-panel-title">Ulasan Anda</h3>
                         <div class="existing-review-box-new">
@@ -154,8 +154,12 @@
                         <strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong>
                     </div>
                     <div class="bill-row-new">
-                        <span>Biaya Admin</span>
-                        <strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong>
+                        <span>Platform Fee ({{ $reservation->platform_fee_percent }}%)</span>
+                        <strong>Rp {{ number_format($reservation->platform_fee_amount, 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="bill-row-new">
+                        <span>Service Fee</span>
+                        <strong>Rp {{ number_format($reservation->service_fee_amount, 0, ',', '.') }}</strong>
                     </div>
                 </div>
 
@@ -174,21 +178,20 @@
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
-                        @if ($reservation->payment_url)
-                            <a class="btn btn-gold btn-pay-now-new" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ $reservation->payment_url }}">Bayar Sekarang</a>
-                        @endif
-                        <form action="{{ route('reservations.cancel', $reservation) }}" method="POST" style="width: 100%;">
+                        <a class="btn btn-gold btn-pay-now-new" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ route('booking.payment', ['reservation' => $reservation->id]) }}">Bayar Sekarang</a>
+                        <form action="{{ route('booking.payment.cancel.current') }}" method="POST" style="width: 100%;">
                             @csrf
-                            <button type="submit" class="btn btn-outline btn-cancel" style="min-width: 0 !important; width: 100% !important; min-height: 44px !important;" onclick="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini?')">Batal</button>
+                            <input type="hidden" name="reservation" value="{{ $reservation->id }}">
+                            <button type="submit" class="btn btn-outline btn-cancel" style="min-width: 0 !important; width: 100% !important; min-height: 44px !important;" onclick="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini?')">Batalkan</button>
                         </form>
                     </div>
                 @elseif ($reservation->status === 'Dibatalkan')
                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
                         <a class="btn btn-gold" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ route('booking.services') }}">Pesan Kembali</a>
                     </div>
-                @elseif ($reservation->payment_status !== 'Lunas' && $reservation->payment_status !== 'Kedaluwarsa' && $reservation->payment_url)
+                @elseif ($reservation->payment_status !== 'Lunas' && $reservation->payment_status !== 'Kedaluwarsa')
                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
-                        <a class="btn btn-gold btn-pay-now-new" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ $reservation->payment_url }}">Bayar Sekarang</a>
+                        <a class="btn btn-gold btn-pay-now-new" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ route('booking.payment', ['reservation' => $reservation->id]) }}">Bayar Sekarang</a>
                     </div>
                 @endif
 

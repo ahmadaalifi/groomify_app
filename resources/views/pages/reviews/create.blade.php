@@ -13,7 +13,7 @@
                 <span class="summary-avatar capster-avatar--{{ $reservation->barber->slug }}"></span>
                 <div>
                     <strong>{{ $reservation->barber->name }}</strong>
-                    <p>{{ $reservation->service->name }} · {{ $reservation->reserved_at->translatedFormat('d M Y') }}</p>
+                    <p>{{ $reservation->service->name }} &middot; {{ $reservation->reserved_at->translatedFormat('d M Y') }}</p>
                 </div>
             </div>
 
@@ -22,7 +22,7 @@
                 <div class="review-stars" role="radiogroup" aria-label="Rating">
                     @for ($i = 5; $i >= 1; $i--)
                         <input id="rating-{{ $i }}" type="radio" name="rating" value="{{ $i }}" @checked((int) old('rating', $existingReview?->rating) === $i) @disabled($reviewSubmitted) required>
-                        <label for="rating-{{ $i }}" title="{{ $i }} bintang">★</label>
+                        <label for="rating-{{ $i }}" title="{{ $i }} bintang">&#9733;</label>
                     @endfor
                 </div>
                 @error('rating')
@@ -43,7 +43,7 @@
             @unless($reviewSubmitted)
                 <div class="split-actions split-actions-footer">
                     <button class="btn btn-dark" type="submit">Kirim Ulasan</button>
-                    <a class="btn btn-outline" href="{{ route('reservations.show', $reservation) }}">Nanti Saja</a>
+                    <a class="btn btn-outline" href="{{ route('reservations.current') }}">Nanti Saja</a>
                 </div>
             @endunless
         </form>
@@ -54,7 +54,7 @@
                     <div class="review-success-icon">✓</div>
                     <h2>Review Terkirim!</h2>
                     <p>Terimakasih atas kepercayaan Anda menggunakan layanan Groomify Barbershop.</p>
-                    <a class="btn btn-outline" href="{{ route('reservations.show', $reservation) }}">Tutup</a>
+                    <a class="btn btn-outline" href="{{ route('reservations.current') }}">Tutup</a>
                 </div>
             </div>
         @endif

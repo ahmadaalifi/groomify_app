@@ -12,8 +12,14 @@
             <div class="auth-form-panel">
                 <h1>Masuk Akun</h1>
                 <p>Selamat datang kembali. Masukkan detail akun Anda.</p>
+                @if (session('status'))
+                    <div class="auth-alert">{{ session('status') }}</div>
+                @endif
                 <form class="form-grid" method="POST" action="{{ route('login.store') }}">
                     @csrf
+                    @if (!empty($adminIntent))
+                        <input type="hidden" name="admin_intent" value="1">
+                    @endif
                     <label>
                         <span>Email</span>
                         <input type="text" name="login" value="{{ old('login') }}" placeholder="nama@email.com">
@@ -33,7 +39,7 @@
                     </label>
                     <button class="btn btn-gold" type="submit">Masuk Sekarang</button>
                 </form>
-                <p class="auth-alt center-text">Belum punya akun? <a href="{{ route('register') }}">Daftar Sekarang</a></p>
+                <p class="auth-alt">Belum punya akun? <a href="{{ route('register') }}">Daftar Sekarang</a></p>
             </div>
         </section>
     </div>

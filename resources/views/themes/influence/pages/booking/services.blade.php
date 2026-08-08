@@ -75,7 +75,7 @@
                             $calendarDays = $calendarDate->daysInMonth;
                             $calendarOffset = $calendarDate->dayOfWeek;
                         @endphp
-                        <div class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}">
+                        <div class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}" data-operating-hours='@json($operatingHours)' data-all-slots='@json($allSlots)'>
                             <div class="calendar-head"><strong data-calendar-label>{{ $calendarDate->translatedFormat('F Y') }}</strong><div class="calendar-nav"><button type="button" data-calendar-prev>‹</button><button type="button" data-calendar-next>›</button></div></div>
                             <div class="calendar-grid labels">@foreach (['M','S','S','R','K','J','S'] as $day)<span>{{ $day }}</span>@endforeach</div>
                             <div class="calendar-grid" data-calendar-grid>
@@ -165,11 +165,12 @@
         const summaryDate = document.querySelector('[data-summary-date]');
         const timeInput = document.querySelector('input[name="time"]');
         const summaryTime = document.querySelector('[data-summary-time]');
+        const slotGrid = document.querySelector('.slot-grid.slot-grid-wide');
         const month = Number(calendar.dataset.month);
         const year = Number(calendar.dataset.year);
 
         let selectedDateStr = 'Belum dipilih';
-        let selectedTimeStr = '';
+        let selectedTimeStr = timeInput?.value ?? '';
 
         const updateScheduleSummary = () => {
             if (selectedDateStr === 'Belum dipilih') {
@@ -182,11 +183,81 @@
         };
 
         const bookedSlots = @json($bookedSlots);
+        const operatingHours = (() => {
+            try {
+                return JSON.parse(calendar.dataset.operatingHours ?? '{}');
+            } catch (_error) {
+                return {};
+            }
+        })();
+        const allSlots = (() => {
+            try {
+                return JSON.parse(calendar.dataset.allSlots ?? '[]');
+            } catch (_error) {
+                return [];
+            }
+        })();
+
+        const operationalWindow = (selectedDateVal) => {
+            const selectedDateObj = selectedDateVal ? new Date(`${selectedDateVal}T00:00:00`) : null;
+            const dayType = selectedDateObj && selectedDateObj.getDay() === 0 ? 'sunday' : 'other';
+
+            return operatingHours[dayType] ?? { start: 10, last_booking: 20 };
+        };
+
+        const slotHour = (slot) => Number(String(slot ?? '').split(':')[0] ?? 0);
+
+        const bindSlotButton = (button) => {
+            button.addEventListener('click', () => {
+                if (button.disabled || button.classList.contains('is-disabled')) return;
+                document.querySelectorAll('[data-slot]').forEach((item) => item.classList.remove('is-selected'));
+                button.classList.add('is-selected');
+                if (timeInput) timeInput.value = button.dataset.slot;
+                selectedTimeStr = button.dataset.slot;
+                updateScheduleSummary();
+            });
+        };
+
+        const renderSlotButtons = () => {
+            if (!slotGrid) return;
+
+            const selectedDateVal = dateInput?.value;
+            const window = operationalWindow(selectedDateVal);
+            const visibleSlots = allSlots.filter((slot) => {
+                const hour = slotHour(slot);
+                return hour >= Number(window.start ?? 10) && hour <= Number(window.last_booking ?? 20);
+            });
+            const formattedVisibleSlots = visibleSlots.map((slot) => `${String(slotHour(slot)).padStart(2, '0')}:00`);
+
+            if (selectedTimeStr && !formattedVisibleSlots.includes(selectedTimeStr)) {
+                selectedTimeStr = '';
+                if (timeInput) timeInput.value = '';
+            }
+
+            slotGrid.innerHTML = '';
+
+            formattedVisibleSlots.forEach((slot) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.slot = slot;
+                button.className = 'slot-pill';
+                button.textContent = slot;
+
+                if (selectedTimeStr && selectedTimeStr === slot) {
+                    button.classList.add('is-selected');
+                }
+
+                bindSlotButton(button);
+                slotGrid.appendChild(button);
+            });
+        };
 
         const updateSlotAvailability = () => {
             const selectedCapsterVal = document.querySelector('input[name="capster_id"]:checked')?.value;
             const selectedDateVal = dateInput?.value;
             const totalCapsters = document.querySelectorAll('input[name="capster_id"][value]:not([value=""])').length;
+
+            renderSlotButtons();
 
             document.querySelectorAll('[data-slot]').forEach((button) => {
                 const slotTime = button.dataset.slot;
@@ -339,15 +410,6 @@
                 setDate(Number(dayBtn.dataset.day));
             }
         });
-
-        document.querySelectorAll('[data-slot]').forEach((button) => button.addEventListener('click', () => {
-            if (button.disabled || button.classList.contains('is-disabled')) return;
-            document.querySelectorAll('[data-slot]').forEach((item) => item.classList.remove('is-selected'));
-            button.classList.add('is-selected');
-            if (timeInput) timeInput.value = button.dataset.slot;
-            selectedTimeStr = button.dataset.slot;
-            updateScheduleSummary();
-        }));
 
         const selectedDay = Number(calendar.dataset.selectedDay);
         if (selectedDay > 0) setDate(selectedDay);

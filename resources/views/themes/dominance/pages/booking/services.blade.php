@@ -76,7 +76,7 @@
                                 <strong>{{ $capster->display_name }}</strong>
                                 <div class="capster-rating-gmaps">
                                     <span class="star">★</span>
-                                    <span class="rating-val">{{ number_format($capster->rating, 1) }}</span>
+                                    <span class="rating-val">{{ number_format($capster->average_rating, 1) }}</span>
                                     <span class="review-count">({{ $capster->reviews_count }} ulasan)</span>
                                 </div>
                                 <div class="status-badge-container">

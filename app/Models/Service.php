@@ -19,6 +19,11 @@ class Service extends Model
         'badge',
     ];
 
+    protected $casts = [
+        'duration_minutes' => 'integer',
+        'price' => 'integer',
+    ];
+
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);

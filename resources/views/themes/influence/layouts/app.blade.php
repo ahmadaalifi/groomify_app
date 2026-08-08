@@ -4,9 +4,10 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Groomify' }}</title>
     <meta name="description" content="Reservasi online barbershop premium Groomify.">
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/groomify-logo.jpeg') }}">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#8b701b">
-    <link rel="apple-touch-icon" href="/images/icon-192.png">
+    <link rel="apple-touch-icon" href="{{ asset('images/groomify-logo.jpeg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>{!! file_get_contents(resource_path('css/themes/influence.css')) !!}</style>
@@ -27,14 +28,14 @@
             <a class="brandmark" href="{{ route('home') }}"><img class="brandmark-image" src="{{ asset('images/groomify-logo.jpeg') }}" alt="Groomify"><span class="brandmark-text">Groomify</span></a>
             <nav class="desktop-nav">@foreach ($navLinks as $link)<a href="{{ $link['href'] }}" @class(['nav-link', 'is-active' => $link['active']])>{{ $link['label'] }}</a>@endforeach</nav>
             <div class="nav-actions">@auth
-                <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar?')">@csrf<button class="btn btn-gold btn-nav btn-header-nav" type="submit">Keluar</button></form>
+                <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar?')">@csrf<input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}"><button class="btn btn-gold btn-nav btn-header-nav" type="submit">Keluar</button></form>
             @else
                 <a class="btn btn-gold btn-nav btn-header-nav" href="{{ route('login') }}">Masuk</a><a class="btn btn-gold btn-nav btn-header-nav" href="{{ route('register') }}">Registrasi</a>
             @endauth</div>
         </div></header>
         @endunless
         <main class="page-body">
-            @if (session('error') || session('status'))
+            @if ((session('error') || session('status')) && ! request()->routeIs('login'))
                 @php
                     $isError = session()->has('error') || \Illuminate\Support\Str::contains(session('status'), ['dipesan', 'penuh', 'batal', 'gagal', 'lewat', 'tidak dapat', 'salah', 'terjadi']);
                     $isInfo = !session()->has('error') && \Illuminate\Support\Str::contains(session('status'), ['diproses', 'kembali', 'konfirmasi', 'tunggu']);
@@ -79,7 +80,15 @@
         </main>
         @unless (request()->routeIs('login', 'register', 'password.*'))
         <footer class="site-footer"><div class="container footer-grid">
-            <div class="footer-brand-block"><div class="footer-brand">Groomify</div><p class="footer-copy">© 2026 Groomify Barbershop. All rights reserved.</p></div>
+            <div class="footer-brand-block">
+                <a class="footer-brand-link" href="{{ route('home') }}">
+                    <img class="footer-brand-mark" src="{{ asset('images/groomify-logo.jpeg') }}" alt="Groomify">
+                    <div class="footer-brand-copy">
+                        <div class="footer-brand">Groomify</div>
+                        <p class="footer-copy">© 2026 Groomify Barbershop. All rights reserved.</p>
+                    </div>
+                </a>
+            </div>
             <div class="footer-links"><a href="https://api.whatsapp.com/send?phone=6281803974879&text=Halo,%20Groomify%20Barbershop!%20Saya%20mau%20tanya-tanya/order" target="_blank">Kontak</a><a href="https://www.instagram.com/groomify.id?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank">Instagram</a><a href="https://maps.app.goo.gl/e95ykydWUzTsCQcH8" target="_blank">Lokasi</a></div>
         </div></footer>
         @endunless

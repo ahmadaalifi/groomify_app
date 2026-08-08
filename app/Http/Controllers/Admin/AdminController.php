@@ -7,9 +7,11 @@ use App\Models\Barber;
 use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Service;
+use App\Models\User;
 use App\Services\ReservationLifecycleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -122,8 +124,16 @@ class AdminController extends Controller
     public function services(): View
     {
         return view('pages.admin.services.index', [
-            'services' => Service::query()->orderBy('id')->get(),
+            'services' => Service::query()
+                ->withCount(['reservations', 'reviews'])
+                ->orderBy('id')
+                ->get(),
         ]);
+    }
+
+    public function createService(): View
+    {
+        return view('pages.admin.services.create');
     }
 
     public function storeService(Request $request): RedirectResponse
@@ -160,11 +170,41 @@ class AdminController extends Controller
         return back()->with('status', 'Layanan berhasil diperbarui.');
     }
 
+    public function editService(Service $service): View
+    {
+        return view('pages.admin.services.edit', [
+            'service' => $service,
+        ]);
+    }
+
+    public function destroyService(Service $service): RedirectResponse
+    {
+        $service->loadCount(['reservations', 'reviews']);
+
+        if ($service->reservations_count > 0 || $service->reviews_count > 0) {
+            return back()->with('status', 'Layanan tidak bisa dihapus karena sudah dipakai di reservasi atau ulasan.');
+        }
+
+        $serviceName = $service->name;
+        $service->delete();
+
+        return back()->with('status', "Layanan {$serviceName} berhasil dihapus.");
+    }
+
     public function barbers(): View
     {
         return view('pages.admin.barbers.index', [
-            'barbers' => Barber::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'barbers' => Barber::query()
+                ->withCount(['reservations', 'reviews'])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
         ]);
+    }
+
+    public function createBarber(): View
+    {
+        return view('pages.admin.barbers.create');
     }
 
     public function storeBarber(Request $request): RedirectResponse
@@ -205,6 +245,110 @@ class AdminController extends Controller
         return back()->with('status', 'Data capster berhasil diperbarui.');
     }
 
+    public function editBarber(Barber $barber): View
+    {
+        return view('pages.admin.barbers.edit', [
+            'barber' => $barber,
+        ]);
+    }
+
+    public function destroyBarber(Barber $barber): RedirectResponse
+    {
+        $barber->loadCount(['reservations', 'reviews']);
+
+        if ($barber->reservations_count > 0 || $barber->reviews_count > 0) {
+            return back()->with('status', 'Capster tidak bisa dihapus karena sudah dipakai di reservasi atau ulasan.');
+        }
+
+        $barberName = $barber->name;
+        $barber->delete();
+
+        return back()->with('status', "Capster {$barberName} berhasil dihapus.");
+    }
+
+    public function customers(): View
+    {
+        return view('pages.admin.customers.index', [
+            'customers' => User::query()
+                ->where('role', 'customer')
+                ->withCount(['reservations', 'reviews'])
+                ->orderByDesc('created_at')
+                ->get(),
+        ]);
+    }
+
+    public function createCustomer(): View
+    {
+        return view('pages.admin.customers.create');
+    }
+
+    public function storeCustomer(Request $request): RedirectResponse
+    {
+        $validated = $request->validate($this->customerRules());
+
+        if (blank($validated['username'] ?? null)) {
+            $validated['username'] = $this->uniqueUsername($validated['name'], $validated['email']);
+        }
+
+        User::query()->create([
+            ...$validated,
+            'role' => 'customer',
+        ]);
+
+        return back()->with('status', 'Akun pelanggan baru berhasil ditambahkan.');
+    }
+
+    public function editCustomer(User $customer): View
+    {
+        $this->ensureCustomerAccount($customer);
+
+        return view('pages.admin.customers.edit', [
+            'customer' => $customer,
+        ]);
+    }
+
+    public function updateCustomer(Request $request, User $customer): RedirectResponse
+    {
+        $this->ensureCustomerAccount($customer);
+
+        $validated = $request->validate($this->customerRules($customer));
+
+        if (blank($validated['username'] ?? null)) {
+            $validated['username'] = $this->uniqueUsername($validated['name'], $validated['email'], $customer->id);
+        }
+
+        if (blank($validated['password'] ?? null)) {
+            unset($validated['password']);
+        }
+
+        unset($validated['password_confirmation']);
+
+        $customer->update([
+            ...$validated,
+            'role' => 'customer',
+        ]);
+
+        return back()->with('status', 'Data pelanggan berhasil diperbarui.');
+    }
+
+    public function destroyCustomer(User $customer): RedirectResponse
+    {
+        $this->ensureCustomerAccount($customer);
+
+        $customerName = $customer->name;
+
+        DB::transaction(function () use ($customer): void {
+            DB::table('sessions')->where('user_id', $customer->id)->delete();
+            DB::table('password_reset_tokens')->where('email', $customer->email)->delete();
+
+            $customer->reviews()->delete();
+            $customer->reservations()->delete();
+            $customer->delete();
+        });
+
+        return back()->with('status', "Akun pelanggan {$customerName} berhasil dihapus.");
+    }
+
     private function uniqueSlug(string $modelClass, string $name): string
     {
         $baseSlug = Str::slug($name);
@@ -217,6 +361,52 @@ class AdminController extends Controller
         }
 
         return $slug;
+    }
+
+    private function uniqueUsername(string $name, string $email, ?int $ignoreUserId = null): string
+    {
+        $base = Str::slug(Str::before($email, '@'));
+
+        if ($base === '') {
+            $base = Str::slug($name);
+        }
+
+        if ($base === '') {
+            $base = 'customer';
+        }
+
+        $username = Str::limit($base, 28, '');
+        $suffix = 2;
+
+        while (User::query()
+            ->when($ignoreUserId, fn ($query) => $query->whereKeyNot($ignoreUserId))
+            ->where('username', $username)
+            ->exists()) {
+            $username = Str::limit($base, 24, '').$suffix;
+            $suffix++;
+        }
+
+        return $username;
+    }
+
+    private function customerRules(?User $customer = null): array
+    {
+        $passwordRules = $customer
+            ? ['nullable', 'confirmed', 'min:8']
+            : ['required', 'confirmed', 'min:8'];
+
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'max:50', Rule::unique('users', 'username')->ignore($customer?->id)],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($customer?->id)],
+            'password' => $passwordRules,
+        ];
+    }
+
+    private function ensureCustomerAccount(User $customer): void
+    {
+        abort_unless($customer->role === 'customer', 404);
     }
 
     private function decorateReservation(Reservation $reservation): Reservation

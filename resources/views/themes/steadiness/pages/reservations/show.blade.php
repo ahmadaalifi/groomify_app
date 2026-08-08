@@ -39,15 +39,25 @@
                     <p class="reservation-location">Jl. Komp. Permata Buah Batu Ruko 1 No.1, Lengkong, Kec. Bojongsoang, Kabupaten Bandung, Jawa Barat 40287</p>
                 </div>
 
+                @php
+                    $waitTimeText = $reservation->estimatedWaitTime();
+                    $showWaitTime = $reservation->isConfirmedOrPaid()
+                        && ! in_array($reservation->status, ['Selesai', 'Dibatalkan'], true)
+                        && $waitTimeText;
+                @endphp
+
                 @if ($reservation->payment_status === 'Menunggu' && $reservation->can_continue_payment)
                     <div class="reservation-status-note">
                         <span class="eyebrow">Menunggu Pembayaran</span>
                         <strong>Selesaikan pembayaran dalam {{ gmdate('i:s', $reservation->payment_seconds_left) }}.</strong>
                     </div>
-                @elseif ($reservation->payment_status === 'Lunas' && $reservation->status !== 'Selesai' && $reservation->service_seconds_left > 0)
-                    <div class="reservation-status-note">
-                        <span class="eyebrow">Menuju Jadwal Layanan</span>
-                        <strong>Mulai dalam {{ floor($reservation->service_seconds_left / 86400) > 0 ? floor($reservation->service_seconds_left / 86400).' hari ' : '' }}{{ floor(($reservation->service_seconds_left % 86400) / 3600) > 0 ? floor(($reservation->service_seconds_left % 86400) / 3600).' jam ' : '' }}{{ floor(($reservation->service_seconds_left % 3600) / 60) }} menit.</strong>
+                @elseif ($showWaitTime)
+                    <div class="reservation-status-note reservation-status-note-wait" data-wait-container>
+                        <span class="eyebrow">Waktu Tunggu</span>
+                        <strong class="wait-time-card-value" data-wait-countdown="{{ $reservation->reserved_at->timestamp }}" data-ends-timestamp="{{ $reservation->ends_at->timestamp }}">
+                            {{ $waitTimeText }}
+                        </strong>
+                        <p>Reservasi Anda sudah aktif. Datang sesuai jadwal agar layanan berjalan lancar.</p>
                     </div>
                 @endif
 
@@ -68,16 +78,18 @@
                 <h2>Ringkasan Pembayaran</h2>
                 <div class="bill-stack">
                     <div class="mini-row"><span>Harga Layanan</span><strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong></div>
-                    <div class="mini-row"><span>Biaya Layanan</span><strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Platform Fee ({{ $reservation->platform_fee_percent }}%)</span><strong>Rp {{ number_format($reservation->platform_fee_amount, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Service Fee</span><strong>Rp {{ number_format($reservation->service_fee_amount, 0, ',', '.') }}</strong></div>
                     <div class="mini-row"><span>Metode Pembayaran</span><strong>{{ $reservation->payment_method }}</strong></div>
                     <div class="mini-row"><span>Status Pembayaran</span><strong>{{ $reservation->payment_status }}</strong></div>
                 </div>
                 <div class="mini-row total-row"><span>Total</span><strong>Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong></div>
                 @if ($reservation->can_continue_payment)
                     <div class="detail-action-stack">
-                        <a class="btn btn-dark btn-detail-action" href="{{ route('booking.payment.show', $reservation) }}">Lanjut Bayar</a>
-                        <form method="POST" action="{{ route('booking.payment.cancel', $reservation) }}" onsubmit="return confirm('Batalkan pemesanan ini? Pembayaran belum berhasil dan reservasi akan dihentikan.');">
+                        <a class="btn btn-dark btn-detail-action" href="{{ route('booking.payment', ['reservation' => $reservation->id]) }}">Lanjut Bayar</a>
+                        <form method="POST" action="{{ route('booking.payment.cancel.current') }}" onsubmit="return confirm('Batalkan pemesanan ini? Pembayaran belum berhasil dan reservasi akan dihentikan.');">
                             @csrf
+                            <input type="hidden" name="reservation" value="{{ $reservation->id }}">
                             <button class="btn btn-outline btn-detail-action" type="submit">Batalkan</button>
                         </form>
                     </div>
@@ -85,7 +97,7 @@
                     <div class="review-cta-card">
                         <span class="service-subtitle">Reservasi Selesai</span>
                         <strong>Bagikan pengalaman Anda bersama {{ $reservation->barber->name }}.</strong>
-                        <a class="btn btn-dark btn-detail-action" href="{{ route('reservations.review.create', $reservation) }}">Beri Review</a>
+                        <button class="btn btn-dark btn-detail-action" type="button" data-open-review-modal="review-modal-{{ $reservation->id }}">Beri Review</button>
                     </div>
                 @elseif ($reservation->review)
                     <div class="review-cta-card review-cta-card-readonly">
@@ -100,5 +112,57 @@
                 </div>
             </aside>
         </div>
+
+        @if ($canReview)
+            @include('themes.steadiness.partials.review-modal', ['reservation' => $reservation])
+        @endif
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const updateWaitTimes = () => {
+                document.querySelectorAll('[data-wait-countdown]').forEach((element) => {
+                    const startTimestamp = parseInt(element.dataset.waitCountdown, 10) * 1000;
+                    const endTimestamp = element.dataset.endsTimestamp ? parseInt(element.dataset.endsTimestamp, 10) * 1000 : null;
+                    const now = Date.now();
+                    const container = element.closest('[data-wait-container]');
+
+                    if (endTimestamp && now > endTimestamp) {
+                        if (container) {
+                            container.style.display = 'none';
+                        }
+                        return;
+                    }
+
+                    if (now >= startTimestamp) {
+                        element.textContent = 'Waktu layanan tiba';
+                        return;
+                    }
+
+                    const totalSeconds = Math.floor((startTimestamp - now) / 1000);
+                    const days = Math.floor(totalSeconds / 86400);
+                    const hours = Math.floor((totalSeconds % 86400) / 3600);
+                    const minutes = Math.floor((totalSeconds % 3600) / 60);
+                    const parts = [];
+
+                    if (days > 0) {
+                        parts.push(`${days} Hari`);
+                    }
+
+                    if (hours > 0) {
+                        parts.push(`${hours} Jam`);
+                    }
+
+                    if (minutes > 0 || parts.length === 0) {
+                        parts.push(`${minutes} Menit`);
+                    }
+
+                    element.textContent = parts.join(' ');
+                });
+            };
+
+            updateWaitTimes();
+            setInterval(updateWaitTimes, 10000);
+        });
+    </script>
 @endsection

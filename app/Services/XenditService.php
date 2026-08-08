@@ -42,7 +42,12 @@ class XenditService
             throw new RuntimeException('Konfigurasi Xendit belum lengkap. Isi secret key dulu.');
         }
 
-        $externalId = $reservation->booking_code;
+        $merchantOrderId = filled($reservation->merchant_order_id)
+            ? (string) $reservation->merchant_order_id
+            : 'GRM-'.str_pad((string) $reservation->id, 4, '0', STR_PAD_LEFT);
+        $externalId = $merchantOrderId.'-PAY-'.now(config('app.timezone'))->format('YmdHisv');
+        $platformFee = (int) ceil(((int) $reservation->subtotal) * 0.11);
+        $serviceFee = 2000;
 
         $payload = [
             'external_id' => $externalId,
@@ -67,9 +72,16 @@ class XenditService
                     'category' => 'Service',
                 ],
                 [
-                    'name' => 'Biaya layanan',
+                    'name' => 'Service Fee',
                     'currency' => 'IDR',
-                    'price' => (int) $reservation->fee,
+                    'price' => $serviceFee,
+                    'quantity' => 1,
+                    'category' => 'Fee',
+                ],
+                [
+                    'name' => 'Platform Fee 11%',
+                    'currency' => 'IDR',
+                    'price' => $platformFee,
                     'quantity' => 1,
                     'category' => 'Fee',
                 ],
@@ -102,7 +114,7 @@ class XenditService
         }
 
         return [
-            'merchant_order_id' => $externalId,
+            'merchant_order_id' => $merchantOrderId,
             'payment_reference' => $data['id'],
             'payment_url' => $data['invoice_url'],
             'payment_channel_code' => 'QRIS',
@@ -129,7 +141,8 @@ class XenditService
         }
 
         $isPaid = in_array($status, ['PAID', 'SUCCEEDED', 'COMPLETED'], true);
-        $isExpired = in_array($status, ['EXPIRED', 'CANCELED', 'FAILED'], true);
+        $isExpired = $status === 'EXPIRED';
+        $isRetryableFailure = in_array($status, ['CANCELED', 'FAILED'], true);
         $paidAt = $payload['paid_at']
             ?? data_get($payload, 'data.paid_at')
             ?? data_get($payload, 'updated')
@@ -171,7 +184,9 @@ class XenditService
             'gateway_payload' => $payload,
             'note' => $isExpired
                 ? 'Pembayaran Xendit kedaluwarsa sebelum diselesaikan.'
-                : 'Menunggu konfirmasi pembayaran QRIS dari Xendit.',
+                : ($isRetryableFailure
+                    ? 'Pembayaran dibatalkan di gateway. Anda masih bisa melanjutkan selama batas waktu belum habis.'
+                    : 'Menunggu konfirmasi pembayaran QRIS dari Xendit.'),
         ]);
 
         return $reservation->fresh();

@@ -1,124 +1,170 @@
 @extends('themes.influence.layouts.app', ['title' => 'Pembayaran · Groomify'])
 
 @section('content')
-    <div class="container page-stack booking-flow-page">
-        @include('partials.stepper', ['step' => $step, 'stepRoutes' => $stepRoutes])
-
-        <a class="back-link back-link-strong" href="{{ route('history.index') }}">← Kembali ke Riwayat Reservasi</a>
-
-        <div class="payment-layout-grid">
-            <aside class="summary-card payment-summary-card">
-                <span class="eyebrow">Ringkasan Reservasi</span>
-                <h2>{{ $reservation->service->name }}</h2>
-                <div class="payment-reference-box">
-                    <span>No. Pesanan</span>
-                    <strong>#{{ $reservation->booking_code }}</strong>
-                    <span>Status</span>
-                    <strong>{{ $reservation->status }}</strong>
-                </div>
-                @if ($reservation->payment_status === 'Menunggu' && $reservation->status === 'Menunggu Pembayaran')
-                    <div class="countdown-card countdown-card-side">
-                        <span class="countdown-label">Sisa Waktu Bayar</span>
-                        <span class="timer-pill timer-pill-highlight timer-pill-large" data-countdown-seconds="{{ $reservation->payment_seconds_left }}">00:00</span>
-                    </div>
+<div class="container page-stack reservation-detail-page-new">
+    <div class="reservation-header-row">
+        <div class="reservation-title-group">
+            <a class="back-link-new" href="{{ route('history.index') }}" style="font-size: 0.75rem; font-weight: 700; color: #8c8577; letter-spacing: 0.05em; text-decoration: none;">← KEMBALI KE RIWAYAT</a>
+            <h1 class="reservation-id-title">#{{ $reservation->booking_code }}</h1>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div class="reservation-status-badge {{ $reservation->payment_status === 'Lunas' ? 'is-paid' : ($reservation->status === 'Dibatalkan' ? 'is-cancelled' : 'is-unpaid') }}">
+                @if ($reservation->status === 'Dibatalkan')
+                    <span class="badge-icon">✕</span> DIBATALKAN
+                @elseif ($reservation->payment_status === 'Lunas')
+                    <span class="badge-icon">✓</span> LUNAS
+                @else
+                    <span class="badge-icon">💵</span> MENUNGGU PEMBAYARAN
                 @endif
-                <div class="summary-preview-card summary-preview-card-small">
-                    <div class="summary-avatar capster-avatar--{{ $reservation->capster->slug }}"></div>
-                    <div>
-                        <span>Capster</span>
-                        <strong>{{ $reservation->capster->name }}</strong>
-                    </div>
-                </div>
-                <div class="detail-stack">
-                    <div class="mini-row"><span>Tanggal</span><strong>{{ $reservation->reserved_at->translatedFormat('l, d F Y') }}</strong></div>
-                    <div class="mini-row"><span>Waktu</span><strong>{{ $reservation->reserved_at->format('H:i') }} WIB</strong></div>
-                    <div class="mini-row"><span>Durasi</span><strong>{{ $reservation->service->duration_minutes }} Menit</strong></div>
-                    <div class="mini-row"><span>Lokasi</span><strong>Groomify Buah Batu</strong></div>
-                </div>
-                <div class="bill-stack">
-                    <div class="mini-row"><span>Subtotal</span><strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong></div>
-                    <div class="mini-row"><span>Biaya Layanan</span><strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong></div>
-                </div>
-                <div class="mini-row total-row"><span>Total Bayar</span><strong>Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong></div>
-                <div class="summary-help-card">
-                    <strong>Butuh bantuan?</strong>
-                    <p>Hubungi WhatsApp Groomify jika Anda butuh bantuan terkait pembayaran atau jadwal.</p>
-                    <a class="whatsapp-inline-link" href="https://wa.me/6281803974879" target="_blank" rel="noreferrer">Chat WhatsApp</a>
-                </div>
-            </aside>
-
-            <section class="panel payment-main-card">
-                <div class="panel-heading payment-heading">
-                    <div class="payment-heading-copy">
-                        <span class="eyebrow">Pembayaran QRIS</span>
-                        <h1>Selesaikan pembayaran reservasi Anda</h1>
-                        @if ($reservation->payment_status === 'Lunas')
-                            <p>Pembayaran sudah lunas. Reservasi Anda aktif dan siap menunggu jadwal layanan.</p>
-                        @elseif ($reservation->status === 'Dibatalkan')
-                            <p>Draft pembayaran ini sudah tidak aktif lagi. Anda bisa buat reservasi baru kapan saja.</p>
-                        @else
-                            <p>Pesanan sudah dibuat dengan nomor order aktif. Lanjutkan pembayaran sebelum waktu habis agar slot Anda tetap aman.</p>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="payment-instruction-grid">
-                    <div class="payment-status-card">
-                        <div class="payment-status-head">
-                            <strong>Status Pembayaran</strong>
-                            <span @class([
-                                'status-chip',
-                                'status-chip-success' => $reservation->payment_status === 'Lunas',
-                                'status-chip-danger' => in_array($reservation->payment_status, ['Kedaluwarsa', 'Dibatalkan'], true),
-                                'status-chip-warning' => $reservation->payment_status === 'Menunggu',
-                            ])>{{ $reservation->payment_status }}</span>
-                        </div>
-
-                        @if ($reservation->payment_status === 'Lunas')
-                            <p class="payment-status-text">Pembayaran Anda sudah diterima. Simpan detail reservasi ini sampai waktu kunjungan tiba.</p>
-                            <ol class="payment-steps">
-                                <li>Datang sesuai jadwal yang sudah dipilih.</li>
-                                <li>Tunjukkan kode booking saat tiba di lokasi.</li>
-                                <li>Status reservasi akan selesai otomatis setelah waktu layanan lewat.</li>
-                            </ol>
-                        @elseif ($reservation->status === 'Dibatalkan')
-                            <p class="payment-status-text">Draft ini tidak bisa dipakai lagi karena dibatalkan atau waktu pembayarannya habis.</p>
-                            <ol class="payment-steps">
-                                <li>Buat reservasi baru dari halaman booking.</li>
-                                <li>Pilih jadwal yang masih tersedia.</li>
-                                <li>Lanjutkan pembayaran QRIS pada draft baru.</li>
-                            </ol>
-                        @else
-                            <p class="payment-status-text">Tekan tombol lanjut, lalu scan QRIS di halaman pembayaran untuk menyelesaikan transaksi.</p>
-                            <ol class="payment-steps">
-                                <li>Tekan tombol <strong>Lanjut ke Pembayaran QRIS</strong>.</li>
-                                <li>Halaman pembayaran QRIS akan terbuka otomatis.</li>
-                                <li>Scan QRIS dan selesaikan pembayaran sesuai total tagihan.</li>
-                                <li>Setelah berhasil, status reservasi akan berubah menjadi lunas.</li>
-                            </ol>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="split-actions split-actions-footer">
-                    @if ($reservation->can_continue_payment)
-                        <form method="POST" action="{{ route('booking.payment.confirm', $reservation) }}">
-                            @csrf
-                            <button class="btn btn-dark wide-btn btn-reserve-primary" type="submit">Lanjut ke Pembayaran QRIS</button>
-                        </form>
-                        <form method="POST" action="{{ route('reservations.cancel', $reservation) }}">
-                            @csrf
-                            <button class="btn btn-outline" type="submit">Batalkan</button>
-                        </form>
-                    @elseif ($reservation->payment_status === 'Lunas')
-                        <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ route('reservations.show', $reservation) }}">Lihat Detail Reservasi</a>
-                        <a class="btn btn-outline" href="{{ route('history.index') }}">Ke Riwayat</a>
-                    @else
-                        <a class="btn btn-dark wide-btn btn-reserve-primary" href="{{ route('booking.services') }}">Buat Reservasi Baru</a>
-                        <a class="btn btn-outline" href="{{ route('history.index') }}">Ke Riwayat</a>
-                    @endif
-                </div>
-            </section>
+            </div>
         </div>
     </div>
+
+    <div class="reservation-grid-layout">
+        <div class="reservation-main-column">
+            <div class="detail-card-panel">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+                    <div>
+                        <span style="font-size: 0.72rem; font-weight: 600; color: #8c8577; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 6px;">KATEGORI LAYANAN</span>
+                        <h2 style="font-size: 1.8rem; font-weight: bold; color: var(--gold); margin: 0;">{{ $reservation->service->name }}</h2>
+                    </div>
+                    <span style="font-size: 2.2rem; color: #37332a; line-height: 1;">✂</span>
+                </div>
+
+                <p style="margin-bottom: 32px; font-size: 0.88rem; line-height: 1.6; color: #9d968b;">{{ $reservation->service->benefit }}</p>
+
+                <div class="reservation-split-row" style="margin-bottom: 32px;">
+                    <div>
+                        <span style="font-size: 0.72rem; font-weight: 600; color: #8c8577; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">WAKTU</span>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: bold; color: #eee;">
+                            <span style="color: var(--gold); font-size: 1.2rem;">⏱</span> {{ $reservation->reserved_at->format('H:i') }} - {{ $reservation->ends_at->format('H:i') }}
+                        </div>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.72rem; font-weight: 600; color: #8c8577; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">TANGGAL</span>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: bold; color: #eee;">
+                            <span style="color: var(--gold); font-size: 1.2rem;">📅</span> {{ $reservation->reserved_at->translatedFormat('d F Y') }}
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height: 1px; background: #232323; margin: 32px 0;"></div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <div class="capster-photo--{{ $reservation->capster->slug }}" style="width: 54px; height: 54px; border-radius: 6px; background-size: cover; background-position: center; border: 1px solid #3c3523;"></div>
+                        <div>
+                            <span style="font-size: 0.65rem; font-weight: 600; color: #8c8577; letter-spacing: 0.08em; display: block; margin-bottom: 2px; text-transform: uppercase;">CAPSTER YANG DITUGASKAN</span>
+                            <h4 style="font-size: 1.15rem; font-weight: bold; color: #eee; margin: 0;">{{ $reservation->capster->name }}</h4>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #8c8577;">
+                        <span style="color: var(--gold);">★</span> {{ number_format($reservation->capster->average_rating, 1) }} ({{ $reservation->capster->reviews_count }} Ulasan)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="reservation-sidebar-column">
+            <div class="summary-card-payment-new">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px;">
+                    <h3 style="margin: 0; font-size: 1.2rem; font-weight: bold; color: #eee;">Ringkasan</h3>
+                    <span style="font-size: 0.72rem; color: #8c8577;">ID: {{ str_pad((string) $reservation->id, 4, '0', STR_PAD_LEFT) }}</span>
+                </div>
+
+                <div class="payment-bill-stack-new">
+                    <div class="bill-row-new">
+                        <span>Layanan ({{ $reservation->service->name }})</span>
+                        <strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="bill-row-new">
+                        <span>Platform Fee ({{ $reservation->platform_fee_percent }}%)</span>
+                        <strong>Rp {{ number_format($reservation->platform_fee_amount, 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="bill-row-new">
+                        <span>Service Fee</span>
+                        <strong>Rp {{ number_format($reservation->service_fee_amount, 0, ',', '.') }}</strong>
+                    </div>
+                </div>
+
+                <div style="height: 1px; background: #282828; margin: 20px 0;"></div>
+
+                <div class="total-row-new" style="margin-bottom: 24px; border: 0; padding: 0;">
+                    <span style="font-size: 0.65rem; color: #8c8577; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 4px;">TOTAL</span>
+                    <strong class="total-amount-gold-new" style="font-size: 1.8rem; font-weight: bold; color: var(--gold);">Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong>
+                </div>
+
+                @if ($reservation->can_continue_payment)
+                    <div style="margin-top: 16px; margin-bottom: 8px; text-align: center; width: 100%;">
+                        <span class="countdown-badge" style="padding: 8px 16px !important; font-size: 0.8rem !important; width: 100% !important; justify-content: center !important;" data-remaining-seconds="{{ max(0, $reservation->payment_seconds_left) }}">
+                            ⏱ Sisa Waktu Bayar: <span class="countdown-timer">--:--</span>
+                        </span>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
+                        <a class="btn btn-gold btn-pay-now-new" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ $reservation->payment_url ?: route('reservations.payment.confirm', $reservation) }}">Bayar Sekarang</a>
+                        <form action="{{ route('booking.payment.cancel.current') }}" method="POST" style="width: 100%;">
+                            @csrf
+                            <input type="hidden" name="reservation" value="{{ $reservation->id }}">
+                            <button type="submit" class="btn btn-outline btn-cancel" style="min-width: 0 !important; width: 100% !important; min-height: 44px !important;" onclick="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini?')">Batalkan</button>
+                        </form>
+                    </div>
+                @elseif ($reservation->payment_status === 'Lunas')
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
+                        <a class="btn btn-gold" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ route('reservations.current') }}">Lihat Detail Reservasi</a>
+                    </div>
+                @else
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 100%;">
+                        <a class="btn btn-gold" style="margin: 0 !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; display: flex; align-items: center; justify-content: center;" href="{{ route('booking.services') }}">Pesan Kembali</a>
+                    </div>
+                @endif
+
+                <p class="payment-note-new" style="margin-top: 24px;">Pembayaran aman melalui gateway terenkripsi.</p>
+                <div class="payment-icons-row-new" style="margin-bottom: 24px;">
+                    <span class="payment-icon-item">💳</span>
+                    <span class="payment-icon-item">🏦</span>
+                    <span class="payment-icon-item">🏛️</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    document.querySelectorAll('[data-remaining-seconds]').forEach((element) => {
+        let remaining = Number.parseInt(element.dataset.remainingSeconds || '0', 10);
+        const timer = element.querySelector('.countdown-timer');
+
+        if (!timer) {
+            return;
+        }
+
+        const render = () => {
+            const minutes = Math.floor(Math.max(remaining, 0) / 60);
+            const seconds = Math.max(remaining, 0) % 60;
+            timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        };
+
+        render();
+
+        if (remaining <= 0) {
+            return;
+        }
+
+        const tick = () => {
+            remaining -= 1;
+            render();
+
+            if (remaining <= 0) {
+                window.location.reload();
+                return;
+            }
+
+            window.setTimeout(tick, 1000);
+        };
+
+        window.setTimeout(tick, 1000);
+    });
+})();
+</script>
 @endsection

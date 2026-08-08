@@ -42,12 +42,6 @@
                         <input name="search" type="text" value="{{ $search }}" placeholder="Cari pelanggan, layanan, capster, no HP, atau order ID...">
                     </label>
                 </form>
-
-                <div class="split-actions">
-                    <a class="btn btn-outline" href="{{ route('admin.services.index') }}">Kelola Layanan</a>
-                    <a class="btn btn-outline" href="{{ route('admin.barbers.index') }}">Kelola Capster</a>
-                    <a class="btn btn-dark" href="{{ route('admin.reservations.index', ['search' => $search ?: null]) }}">Kelola Reservasi</a>
-                </div>
             </div>
 
             <div class="table-wrap">
@@ -72,6 +66,9 @@
                                     <div class="muted">{{ $reservation->user->phone }}</div>
                                     @if ($reservation->is_fresh)
                                         <span class="fresh-badge">Baru Bayar</span>
+                                    @endif
+                                    @if ($reservation->review)
+                                        <span class="review-status-badge">Ulasan {{ number_format((float) $reservation->review->rating, 1) }}★</span>
                                     @endif
                                 </td>
                                 <td>{{ $reservation->service->name }}</td>

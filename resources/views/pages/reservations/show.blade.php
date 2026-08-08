@@ -68,16 +68,18 @@
                 <h2>Ringkasan Pembayaran</h2>
                 <div class="bill-stack">
                     <div class="mini-row"><span>Harga Layanan</span><strong>Rp {{ number_format($reservation->subtotal, 0, ',', '.') }}</strong></div>
-                    <div class="mini-row"><span>Biaya Layanan</span><strong>Rp {{ number_format($reservation->fee, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Platform Fee ({{ $reservation->platform_fee_percent }}%)</span><strong>Rp {{ number_format($reservation->platform_fee_amount, 0, ',', '.') }}</strong></div>
+                    <div class="mini-row"><span>Service Fee</span><strong>Rp {{ number_format($reservation->service_fee_amount, 0, ',', '.') }}</strong></div>
                     <div class="mini-row"><span>Metode Pembayaran</span><strong>{{ $reservation->payment_method }}</strong></div>
                     <div class="mini-row"><span>Status Pembayaran</span><strong>{{ $reservation->payment_status }}</strong></div>
                 </div>
                 <div class="mini-row total-row"><span>Total</span><strong>Rp {{ number_format($reservation->total, 0, ',', '.') }}</strong></div>
                 @if ($reservation->can_continue_payment)
                     <div class="detail-action-stack">
-                        <a class="btn btn-dark btn-detail-action" href="{{ route('booking.payment.show', $reservation) }}">Lanjut Bayar</a>
-                        <form method="POST" action="{{ route('booking.payment.cancel', $reservation) }}">
+                        <a class="btn btn-dark btn-detail-action" href="{{ route('booking.payment', ['reservation' => $reservation->id]) }}">Lanjut Bayar</a>
+                        <form method="POST" action="{{ route('booking.payment.cancel.current') }}">
                             @csrf
+                            <input type="hidden" name="reservation" value="{{ $reservation->id }}">
                             <button class="btn btn-outline btn-detail-action" type="submit">Batalkan</button>
                         </form>
                     </div>

@@ -86,12 +86,7 @@ const initializeCalendar = () => {
         return operatingHours[type] ?? { start: 10, end: 22, last_booking: 20 };
     };
 
-    const formatHourSlot = (hour) => {
-        const period = hour >= 12 ? 'PM' : 'AM';
-        const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-
-        return `${String(displayHour).padStart(2, '0')}:00 ${period}`;
-    };
+    const formatHourSlot = (hour) => `${String(hour).padStart(2, '0')}:00`;
 
     const slotsForSelectedDate = () => {
         const { start = 10, last_booking = 20 } = operationalWindow();
@@ -139,14 +134,6 @@ const initializeCalendar = () => {
             && minutesFromValue(reservation.start) < end
             && minutesFromValue(reservation.end) > start
         ));
-    };
-
-    const isOutsideOperationalWindow = (slot, duration) => {
-        const { start = 10, end = 22 } = operationalWindow();
-        const slotStart = minutesFromValue(slot);
-        const slotEnd = slotStart + duration;
-
-        return slotStart < Number(start) * 60 || slotEnd > Number(end) * 60;
     };
 
     const isPastSlot = (slot) => {
@@ -244,16 +231,15 @@ const initializeCalendar = () => {
 
         slotButtons.forEach((button) => {
             const busy = isSlotBusy(barberId, targetDate, button.dataset.slot, duration);
-            const outsideHours = isOutsideOperationalWindow(button.dataset.slot, duration);
             const pastSlot = isPastSlot(button.dataset.slot);
-            const disabled = busy || outsideHours || pastSlot;
+            const disabled = busy || pastSlot;
 
             button.disabled = disabled;
             button.classList.toggle('is-disabled', disabled);
             button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
             button.title = pastSlot
                 ? 'Jam sudah lewat'
-                : (outsideHours ? 'Melewati jam operasional' : (busy ? 'Capster sedang melayani pada jam ini' : ''));
+                : (busy ? 'Capster sedang melayani pada jam ini' : '');
         });
 
         if (state.selectedTime) {

@@ -28,10 +28,10 @@
                         <div class="payment-countdown" data-remaining-seconds="{{ $bannerSeconds }}">
                             Batas waktu: <span class="timer">--:--</span>
                         </div>
-                        <a href="{{ route('reservations.payment', $unpaidReservation) }}" class="btn btn-cream btn-small">Bayar Sekarang</a>
-                        <form method="POST" action="{{ route('reservations.cancel', $unpaidReservation) }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')">
+                        <a href="{{ route('booking.payment', ['reservation' => $unpaidReservation->id]) }}" class="btn btn-cream btn-small">Bayar Sekarang</a>
+                        <form method="POST" action="{{ route('booking.payment.cancel.current') }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')">
                             @csrf
-                            @method('DELETE')
+                            <input type="hidden" name="reservation" value="{{ $unpaidReservation->id }}">
                             <button type="submit" class="btn btn-cancel-outline btn-small">Batalkan</button>
                         </form>
                     </div>
@@ -128,10 +128,10 @@
                             <div class="history-mobile-actions">
                                 <a class="btn btn-outline btn-table" href="{{ route('reservations.show', $item) }}">Detail</a>
                                 @if ($item->payment_status === 'Menunggu' && ! in_array($item->status, ['Selesai', 'Dibatalkan'], true))
-                                    <a class="btn btn-cream btn-table" href="{{ route('reservations.payment', $item) }}">Bayar Sekarang</a>
-                                    <form method="POST" action="{{ route('reservations.cancel', $item) }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')">
+                                    <a class="btn btn-cream btn-table" href="{{ route('booking.payment', ['reservation' => $item->id]) }}">Bayar Sekarang</a>
+                                    <form method="POST" action="{{ route('booking.payment.cancel.current') }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')">
                                         @csrf
-                                        @method('DELETE')
+                                        <input type="hidden" name="reservation" value="{{ $item->id }}">
                                         <button type="submit" class="btn btn-cancel-outline btn-table">Batalkan</button>
                                     </form>
                                 @endif
@@ -194,12 +194,12 @@
                                         <div class="history-actions">
                                             <a class="btn btn-outline btn-table" href="{{ route('reservations.show', $item) }}">DETAIL</a>
                                             @if ($item->payment_status === 'Menunggu' && ! in_array($item->status, ['Selesai', 'Dibatalkan'], true))
-                                                <a class="btn btn-cream btn-table" href="{{ route('reservations.payment', $item) }}">BAYAR SEKARANG</a>
-                                                <form method="POST" action="{{ route('reservations.cancel', $item) }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')" style="display:inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-cancel-outline btn-table">BATALKAN</button>
-                                                </form>
+                                    <a class="btn btn-cream btn-table" href="{{ route('booking.payment', ['reservation' => $item->id]) }}">BAYAR SEKARANG</a>
+                                    <form method="POST" action="{{ route('booking.payment.cancel.current') }}" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?')" style="display:inline">
+                                        @csrf
+                                        <input type="hidden" name="reservation" value="{{ $item->id }}">
+                                        <button type="submit" class="btn btn-cancel-outline btn-table">Batalkan</button>
+                                    </form>
                                             @endif
                                         </div>
                                     </td>

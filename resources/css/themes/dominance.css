@@ -1789,7 +1789,7 @@ th {
 .capster-avatar--oji {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-nanda.png');
+        url('/images/capsters/herdi.jpg');
     background-position: top center;
 }
 
@@ -1797,7 +1797,7 @@ th {
 .capster-avatar--kiki {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-agung.png');
+        url('/images/capsters/oji.jpg');
     background-position: top center;
 }
 
@@ -1805,7 +1805,7 @@ th {
 .capster-avatar--agung {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-agung.png');
+        url('/images/capsters/agung.jpg');
     background-position: top center;
 }
 
@@ -1813,7 +1813,7 @@ th {
 .capster-avatar--herdi {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-herdi.png');
+        url('/images/capsters/kiki.jpg');
     background-position: top center;
 }
 
@@ -3493,8 +3493,9 @@ span.customer-pill {
 }
 
 .booking-capster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px;
-    max-width: 770px;
+    max-width: 1000px;
 }
 
 .booking-capster-option {
@@ -4547,7 +4548,7 @@ span.customer-pill {
 .capster-avatar--oji {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-nanda.png');
+        url('/images/capsters/herdi.jpg');
     background-position: top center;
 }
 
@@ -4555,7 +4556,7 @@ span.customer-pill {
 .capster-avatar--kiki {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-agung.png');
+        url('/images/capsters/oji.jpg');
     background-position: top center;
 }
 
@@ -4563,7 +4564,7 @@ span.customer-pill {
 .capster-avatar--agung {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-agung.png');
+        url('/images/capsters/agung.jpg');
     background-position: top center;
 }
 
@@ -4571,7 +4572,7 @@ span.customer-pill {
 .capster-avatar--herdi {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.08)),
-        url('/images/capster-herdi.png');
+        url('/images/capsters/kiki.jpg');
     background-position: top center;
 }
 
@@ -11889,5 +11890,34 @@ body .payment-left {
         gap: 20px !important;
         padding-top: 22px !important;
         padding-bottom: 22px !important;
+    }
+}
+
+@media (min-width: 901px) {
+    body .home-capsters .capster-show-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        align-items: stretch !important;
+        gap: 24px !important;
+    }
+
+    body .home-capsters .capster-tile,
+    body .home-capsters .capster-tile:nth-child(3):last-child {
+        grid-column: auto !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    body .home-capsters .capster-photo,
+    body .home-capsters .capster-tile:nth-child(3):last-child .capster-photo {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        aspect-ratio: 1 / 1.18 !important;
+    }
+
+    body .home-capsters .capster-tile .capster-rating-gmaps {
+        justify-content: center !important;
     }
 }

@@ -174,7 +174,7 @@
                         <div class="capster-showcase-body">
                             <div class="capster-showcase-top">
                                 <h3>{{ $capster->name }}</h3>
-                                <span class="capster-rating">★ {{ number_format($capster->rating, 1) }}</span>
+                                <span class="capster-rating">★ {{ number_format($capster->average_rating, 1) }}</span>
                             </div>
                             <p class="capster-role-line">{{ $capster->role }}</p>
                             <p class="capster-specialty-copy">Fokus pada {{ strtolower($capster->specialty) }}.</p>
@@ -226,4 +226,22 @@
             </div>
         </section>
     </div>
+    <button class="scroll-top-button" type="button" data-scroll-top aria-label="Kembali ke atas">↑</button>
+    <script>
+        (() => {
+            const button = document.querySelector('[data-scroll-top]');
+            if (!button) return;
+
+            const syncVisibility = () => {
+                button.classList.toggle('is-visible', window.scrollY > 360);
+            };
+
+            button.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            window.addEventListener('scroll', syncVisibility, { passive: true });
+            syncVisibility();
+        })();
+    </script>
 @endsection

@@ -46,6 +46,7 @@
             <a class="shortcut-card" href="{{ route('profile.show') }}">Profil</a>
             <form action="{{ route('logout') }}" method="POST" data-confirm-logout>
                 @csrf
+                <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
                 <button class="shortcut-card" type="submit">Keluar</button>
             </form>
         </section>

@@ -31,8 +31,15 @@ class XenditController extends Controller
         );
 
         $reservation = Reservation::query()
-            ->when($referenceId !== '', fn ($query) => $query->where('merchant_order_id', $referenceId))
-            ->when($referenceId === '' && $paymentRequestId !== '', fn ($query) => $query->where('payment_reference', $paymentRequestId))
+            ->where(function ($query) use ($referenceId, $paymentRequestId) {
+                if ($referenceId !== '') {
+                    $query->orWhere('merchant_order_id', $referenceId);
+                }
+
+                if ($paymentRequestId !== '') {
+                    $query->orWhere('payment_reference', $paymentRequestId);
+                }
+            })
             ->first();
 
         if (! $reservation) {

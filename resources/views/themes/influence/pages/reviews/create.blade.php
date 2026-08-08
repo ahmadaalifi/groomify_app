@@ -1,6 +1,7 @@
 @extends('themes.influence.layouts.app', ['title' => 'Beri Review · GROOMIFY'])
 
 @section('content')
+    @php($existingReview = $reservation->review)
     <div class="container review-page">
         <section class="review-header">
             <h1>Bagaimana pengalaman Anda hari ini?</h1>
@@ -8,7 +9,7 @@
                 <span class="summary-avatar capster-avatar--{{ $reservation->capster->slug }}"></span>
                 <div>
                     <strong>{{ $reservation->capster->name }}</strong>
-                    <p>{{ $reservation->service->name }} · {{ $reservation->reserved_at->translatedFormat('d M Y') }}</p>
+                    <p>{{ $reservation->service->name }} &middot; {{ $reservation->reserved_at->translatedFormat('d M Y') }}</p>
                 </div>
             </div>
         </section>
@@ -17,17 +18,15 @@
             @csrf
             <section class="panel panel-light review-score-panel">
                 <span class="service-subtitle">Beri Rating Keseluruhan</span>
-                <label>
-                    <select name="rating" required>
-                        <option value="">Pilih rating</option>
-                        @for ($i = 5; $i >= 1; $i--)
-                            <option value="{{ $i }}" @selected(old('rating') == $i)>{{ $i }} Bintang</option>
-                        @endfor
-                    </select>
-                    @error('rating')
-                        <small class="field-error">{{ $message }}</small>
-                    @enderror
-                </label>
+                <div class="review-stars" role="radiogroup" aria-label="Rating">
+                    @for ($i = 5; $i >= 1; $i--)
+                        <input id="influence-rating-{{ $i }}" type="radio" name="rating" value="{{ $i }}" @checked((int) old('rating', $existingReview?->rating) === $i) required>
+                        <label for="influence-rating-{{ $i }}" title="{{ $i }} bintang">&#9733;</label>
+                    @endfor
+                </div>
+                @error('rating')
+                    <small class="field-error">{{ $message }}</small>
+                @enderror
             </section>
 
             <section class="panel panel-light">
@@ -60,7 +59,7 @@
 
             <div class="split-actions split-actions-footer">
                 <button class="btn btn-dark" type="submit">Kirim Ulasan</button>
-                <a class="btn btn-outline" href="{{ route('reservations.show', $reservation) }}">Nanti Saja</a>
+                <a class="btn btn-outline" href="{{ route('reservations.current') }}">Nanti Saja</a>
             </div>
         </form>
     </div>

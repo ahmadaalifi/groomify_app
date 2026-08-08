@@ -12,17 +12,6 @@
             <p>Pilih layanan, capster, lalu jadwalnya. Pembayaran QRIS ada di halaman berikutnya.</p>
         </section>
 
-        @if ($currentDraft && $currentDraft->can_continue_payment)
-            <section class="booking-draft-banner">
-                <div>
-                    <span class="eyebrow">Pesanan Menunggu Pembayaran</span>
-                    <strong>#{{ $currentDraft->booking_code }} · {{ $currentDraft->service->name }} bersama {{ $currentDraft->barber->name }}</strong>
-                    <p>Sisa waktu pembayaran {{ gmdate('i:s', $currentDraft->payment_seconds_left) }}.</p>
-                </div>
-                <a class="btn btn-dark" href="{{ route('booking.payment.show', $currentDraft) }}">Lanjut Bayar</a>
-            </section>
-        @endif
-
         <section class="booking-scroll-section" id="step-layanan">
             <div class="booking-scroll-head">
                 <span class="step-pill">1</span>
@@ -104,7 +93,7 @@
                         <div class="capster-showcase-body">
                             <div class="capster-showcase-top">
                                 <h3>{{ $capster->name }}</h3>
-                                <span class="capster-rating">★ {{ number_format($capster->rating, 1) }}</span>
+                                <span class="capster-rating">★ {{ number_format($capster->average_rating, 1) }}</span>
                             </div>
                             <p class="capster-role-line">{{ $capster->role }}</p>
                             <p class="capster-specialty-copy">Fokus pada {{ strtolower($capster->specialty) }}.</p>
@@ -204,7 +193,7 @@
                                 <span class="slot-group-label">Pilih Slot Waktu</span>
                                 <div class="slot-grid slot-grid-wide">
                                     @foreach ($slots as $slot)
-                                        <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $slot === $selectedTime, 'is-disabled' => $slot === '12:00 PM'])>
+                                        <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $slot === $selectedTime, 'is-disabled' => $slot === '12:00'])>
                                             {{ $slot }}
                                         </button>
                                     @endforeach
@@ -218,6 +207,7 @@
                             @csrf
                             <input type="hidden" name="date" value="{{ $calendar['selectedDate'] }}">
                             <input type="hidden" name="time" value="{{ $selectedTime }}">
+                            <input type="hidden" name="client_date" value="" data-client-date>
                             <div class="booking-summary-inline">
                                 <div>
                                     <span>Tanggal</span>

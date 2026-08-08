@@ -20,17 +20,6 @@
             <p>Pilih layanan, capster, lalu jadwalnya. Pembayaran QRIS ada di halaman berikutnya.</p>
         </section>
 
-        @if ($currentDraft && $currentDraft->can_continue_payment)
-            <section class="booking-draft-banner">
-                <div>
-                    <span class="eyebrow">Pesanan Menunggu Pembayaran</span>
-                    <strong>#{{ $currentDraft->booking_code }} · {{ $currentDraft->service->name }} bersama {{ $currentDraft->barber->name }}</strong>
-                    <p>Sisa waktu pembayaran {{ gmdate('i:s', $currentDraft->payment_seconds_left) }}.</p>
-                </div>
-                <a class="btn btn-dark" href="{{ route('booking.payment.show', $currentDraft) }}">Lanjut Bayar</a>
-            </section>
-        @endif
-
         <section class="booking-scroll-section" id="step-layanan">
             <div class="booking-scroll-head">
                 <span class="step-pill">1</span>
@@ -112,7 +101,7 @@
                         <div class="capster-showcase-body">
                             <div class="capster-showcase-top">
                                 <h3>{{ $capster->name }}</h3>
-                                <span class="capster-rating">★ {{ number_format($capster->rating, 1) }}</span>
+                                <span class="capster-rating">★ {{ number_format($capster->average_rating, 1) }}</span>
                             </div>
                             <p class="capster-role-line">{{ $capster->role }}</p>
                             <p class="capster-specialty-copy">Fokus pada {{ strtolower($capster->specialty) }}.</p>
@@ -189,7 +178,7 @@
 
                 <div class="panel booking-panel-main">
                     <div class="two-panel-grid booking-schedule-grid">
-                        <section class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}" data-selected-date="{{ $calendar['selectedDate'] }}" data-min-date="{{ $calendar['minDate'] }}">
+                        <section class="booking-calendar" data-calendar data-month="{{ $calendar['month'] }}" data-year="{{ $calendar['year'] }}" data-selected-day="{{ $calendar['selectedDay'] }}" data-selected-date="{{ $calendar['selectedDate'] }}" data-min-date="{{ $calendar['minDate'] }}" data-operating-hours='@json($calendar["operatingHours"])' data-all-slots='@json($calendar["allSlots"])' data-availability-url="{{ route('booking.availability') }}" data-availability='@json($availability)' data-selected-barber-id="{{ $selectedCapster?->id ?? '' }}" data-selected-service-duration="{{ $selectedService?->duration_minutes ?? 0 }}">
                             <div class="calendar-head">
                                 <div>
                                     <strong data-calendar-label>{{ $calendar['selectedDateLabel'] }}</strong>
@@ -212,7 +201,10 @@
                                 <span class="slot-group-label">Pilih Slot Waktu</span>
                                 <div class="slot-grid slot-grid-wide">
                                     @foreach ($slots as $slot)
-                                        <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $slot === $selectedTime])>
+                                        @php
+                                            $isDisabledSlot = in_array($slot, $busySlots, true);
+                                        @endphp
+                                        <button type="button" data-slot="{{ $slot }}" @class(['slot-pill', 'is-selected' => $selectedTime && $slot === $selectedTime && ! $isDisabledSlot, 'is-disabled' => $isDisabledSlot]) @disabled($isDisabledSlot)>
                                             {{ $slot }}
                                         </button>
                                     @endforeach
@@ -225,7 +217,8 @@
                         <form method="POST" action="{{ route('booking.schedule.store') }}" data-booking-summary>
                             @csrf
                             <input type="hidden" name="date" value="{{ $calendar['selectedDate'] }}">
-                            <input type="hidden" name="time" value="{{ $selectedTime }}">
+                            <input type="hidden" name="time" value="{{ $selectedTime ?? '' }}">
+                            <input type="hidden" name="client_date" value="" data-client-date>
                             <div class="booking-summary-inline">
                                 <div>
                                     <span>Tanggal</span>
@@ -233,7 +226,7 @@
                                 </div>
                                 <div>
                                     <span>Jam</span>
-                                    <strong data-summary-time>{{ $selectedTime }} WIB</strong>
+                                    <strong data-summary-time>{{ $selectedTime ? $selectedTime.' WIB' : 'Belum dipilih' }}</strong>
                                 </div>
                             </div>
                             <div class="split-actions split-actions-footer">

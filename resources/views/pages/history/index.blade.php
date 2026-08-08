@@ -95,7 +95,7 @@
                                     </td>
                                     <td>
                                         @if ($item->can_continue_payment)
-                                            <a class="btn btn-dark btn-table" href="{{ route('booking.payment.show', $item) }}">Lanjut Bayar</a>
+                                            <a class="btn btn-dark btn-table" href="{{ route('booking.payment', ['reservation' => $item->id]) }}">Lanjut Bayar</a>
                                         @elseif ($item->can_review)
                                             <a class="btn btn-gold btn-table btn-rate" href="{{ route('reservations.review.create', $item) }}">Beri Rating</a>
                                         @elseif ($item->review)

@@ -54,6 +54,14 @@ const formatSummaryDate = (date) =>
         year: 'numeric',
     }).format(date);
 
+const parseIsoDate = (value) => {
+    const parts = (value ?? '').split('-').map(Number);
+
+    return parts.length === 3 && parts.every(Number.isFinite)
+        ? new Date(parts[0], parts[1] - 1, parts[2])
+        : null;
+};
+
 const initializeCalendar = () => {
     const calendar = document.querySelector('[data-calendar]');
 
@@ -67,36 +75,246 @@ const initializeCalendar = () => {
     const nextButton = calendar.querySelector('[data-calendar-next]');
     const summaryDate = document.querySelector('[data-summary-date]');
     const summaryTime = document.querySelector('[data-summary-time]');
-    const slotButtons = Array.from(document.querySelectorAll('[data-slot]'));
+    let slotButtons = Array.from(document.querySelectorAll('[data-slot]'));
     const dateInput = document.querySelector('input[name="date"]');
     const timeInput = document.querySelector('input[name="time"]');
+    const clientDateInput = document.querySelector('[data-client-date]');
+    const browserDate = new Date();
+    browserDate.setHours(0, 0, 0, 0);
+    const serverMinDate = parseIsoDate(calendar.dataset.minDate) ?? new Date(browserDate);
+    serverMinDate.setHours(0, 0, 0, 0);
+    const serverSelectedDate = parseIsoDate(calendar.dataset.selectedDate) ?? new Date(serverMinDate);
+    serverSelectedDate.setHours(0, 0, 0, 0);
+    const serverBrowserDrift = serverMinDate.getTime() - browserDate.getTime();
+    const shouldUseBrowserDate = serverBrowserDrift > 0 && serverBrowserDrift <= 36 * 60 * 60 * 1000;
+    const availability = (() => {
+        try {
+            return JSON.parse(calendar.dataset.availability ?? '{"busy":[]}');
+        } catch (_error) {
+            return { busy: [] };
+        }
+    })();
+    let busyReservations = Array.isArray(availability.busy) ? availability.busy : [];
+    const operatingHours = (() => {
+        try {
+            return JSON.parse(calendar.dataset.operatingHours ?? '{}');
+        } catch (_error) {
+            return {};
+        }
+    })();
+    const allSlots = (() => {
+        try {
+            return JSON.parse(calendar.dataset.allSlots ?? '[]');
+        } catch (_error) {
+            return [];
+        }
+    })();
+    const hasLiveAvailability = calendar.dataset.availability !== undefined;
+    const selectedBarberId = Number(calendar.dataset.selectedBarberId ?? 0);
+    const selectedServiceDuration = Number(calendar.dataset.selectedServiceDuration ?? 0) || 60;
 
     const state = {
         viewMonth: Number(calendar.dataset.month),
         viewYear: Number(calendar.dataset.year),
-        selectedDate: new Date(`${calendar.dataset.selectedDate}T00:00:00`),
-        selectedTime: slotButtons.find((button) => button.classList.contains('is-selected'))?.dataset.slot ?? '11:00 AM',
+        selectedDate: shouldUseBrowserDate && serverSelectedDate.getTime() === serverMinDate.getTime()
+            ? new Date(browserDate)
+            : (parseIsoDate(calendar.dataset.selectedDate) ?? new Date(browserDate)),
+        selectedTime: slotButtons.find((button) => button.classList.contains('is-selected'))?.dataset.slot ?? (hasLiveAvailability ? null : '11:00'),
     };
-    const minDate = new Date(`${calendar.dataset.minDate}T00:00:00`);
+    const minDate = shouldUseBrowserDate ? new Date(browserDate) : new Date(serverMinDate);
 
     if (state.selectedDate < minDate) {
         state.selectedDate = new Date(minDate);
     }
 
+    const selectedDateIso = () => [
+        state.selectedDate.getFullYear(),
+        String(state.selectedDate.getMonth() + 1).padStart(2, '0'),
+        String(state.selectedDate.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    const formatSlotValue = (slot) => {
+        const slotString = String(slot ?? '');
+
+        return slotString.includes(':')
+            ? slotString
+            : `${slotString.padStart(2, '0')}:00`;
+    };
+
+    const slotHour = (slot) => Number(formatSlotValue(slot).split(':')[0] ?? 0);
+
+    const minutesFromValue = (value) => {
+        const [hours, minutes] = formatSlotValue(value).split(':').map(Number);
+
+        return hours * 60 + minutes;
+    };
+
+    const slotsForSelectedDate = () => {
+        if (!hasLiveAvailability) {
+            return slotButtons.map((button) => button.dataset.slot ?? '').filter(Boolean);
+        }
+
+        const dayType = state.selectedDate.getDay() === 0 ? 'sunday' : 'other';
+        const window = operatingHours[dayType] ?? { start: 10, last_booking: 20 };
+
+        return allSlots
+            .map((slot) => formatSlotValue(slot))
+            .filter((slot) => {
+                const hour = slotHour(slot);
+
+                return hour >= Number(window.start ?? 10)
+                    && hour <= Number(window.last_booking ?? 20);
+            });
+    };
+
+    const isSlotBusy = (slot) => {
+        if (!hasLiveAvailability || !selectedBarberId) {
+            return false;
+        }
+
+        const targetDate = selectedDateIso();
+        const start = minutesFromValue(slot);
+        const end = start + selectedServiceDuration;
+
+        return busyReservations.some((reservation) => (
+            Number(reservation.barberId) === selectedBarberId
+            && reservation.date === targetDate
+            && minutesFromValue(reservation.start) < end
+            && minutesFromValue(reservation.end) > start
+        ));
+    };
+
+    const isPastSlot = (slot) => {
+        const minutes = minutesFromValue(slot);
+        const slotDate = new Date(
+            state.selectedDate.getFullYear(),
+            state.selectedDate.getMonth(),
+            state.selectedDate.getDate(),
+            Math.floor(minutes / 60),
+            minutes % 60,
+            0,
+            0,
+        );
+
+        return slotDate <= new Date();
+    };
+
+    const bindSlotButton = (button) => {
+        if (button.classList.contains('is-disabled')) {
+            button.disabled = true;
+            return;
+        }
+
+        button.addEventListener('click', () => {
+            slotButtons.forEach((item) => item.classList.remove('is-selected'));
+            button.classList.add('is-selected');
+            state.selectedTime = button.dataset.slot ?? state.selectedTime;
+            renderSummary();
+        });
+    };
+
+    const renderSlotButtons = () => {
+        if (!hasLiveAvailability) {
+            return;
+        }
+
+        const slotGrid = document.querySelector('[data-slot-picker] .slot-grid');
+
+        if (!slotGrid) {
+            return;
+        }
+
+        const visibleSlots = slotsForSelectedDate();
+
+        if (state.selectedTime && !visibleSlots.includes(state.selectedTime)) {
+            state.selectedTime = null;
+        }
+
+        slotGrid.innerHTML = '';
+
+        visibleSlots.forEach((slot) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.slot = slot;
+            button.className = 'slot-pill';
+            button.textContent = slot;
+
+            if (state.selectedTime && state.selectedTime === slot) {
+                button.classList.add('is-selected');
+            }
+
+            slotGrid.appendChild(button);
+        });
+
+        slotButtons = Array.from(slotGrid.querySelectorAll('[data-slot]'));
+    };
+
+    const syncSlots = () => {
+        if (!hasLiveAvailability) {
+            return;
+        }
+
+        slotButtons.forEach((button) => {
+            const disabled = isPastSlot(button.dataset.slot) || isSlotBusy(button.dataset.slot);
+
+            button.disabled = disabled;
+            button.classList.toggle('is-disabled', disabled);
+            button.classList.remove('is-selected');
+            button.title = disabled
+                ? (isPastSlot(button.dataset.slot) ? 'Jam sudah lewat' : 'Jam ini sudah direservasi untuk capster yang sama')
+                : '';
+        });
+
+        const firstAvailable = slotButtons.find((button) => !button.disabled) ?? null;
+        const activeButton = state.selectedTime
+            ? slotButtons.find((button) => button.dataset.slot === state.selectedTime && !button.disabled) ?? null
+            : null;
+        const nextSelectedButton = activeButton ?? firstAvailable;
+
+        state.selectedTime = nextSelectedButton?.dataset.slot ?? null;
+
+        if (nextSelectedButton) {
+            nextSelectedButton.classList.add('is-selected');
+        }
+
+        slotButtons.forEach(bindSlotButton);
+    };
+
+    const syncAvailability = async () => {
+        if (!hasLiveAvailability || !calendar.dataset.availabilityUrl) {
+            return;
+        }
+
+        try {
+            const response = await fetch(calendar.dataset.availabilityUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const payload = await response.json();
+            busyReservations = Array.isArray(payload.busy) ? payload.busy : [];
+            renderSlotButtons();
+            syncSlots();
+            renderSummary();
+        } catch (_error) {
+            // Keep existing slot state when polling fails.
+        }
+    };
+
     const renderSummary = () => {
         const selectedDate = state.selectedDate;
-        const isoDate = [
-            selectedDate.getFullYear(),
-            String(selectedDate.getMonth() + 1).padStart(2, '0'),
-            String(selectedDate.getDate()).padStart(2, '0'),
-        ].join('-');
+        const isoDate = selectedDateIso();
 
         if (summaryDate) {
             summaryDate.textContent = formatSummaryDate(selectedDate);
         }
 
         if (summaryTime) {
-            summaryTime.textContent = `${state.selectedTime} WIB`;
+            summaryTime.textContent = state.selectedTime ? `${state.selectedTime} WIB` : 'Belum dipilih';
         }
 
         if (dateInput) {
@@ -104,7 +322,15 @@ const initializeCalendar = () => {
         }
 
         if (timeInput) {
-            timeInput.value = state.selectedTime;
+            timeInput.value = state.selectedTime ?? '';
+        }
+
+        if (clientDateInput) {
+            clientDateInput.value = [
+                browserDate.getFullYear(),
+                String(browserDate.getMonth() + 1).padStart(2, '0'),
+                String(browserDate.getDate()).padStart(2, '0'),
+            ].join('-');
         }
     };
 
@@ -155,6 +381,8 @@ const initializeCalendar = () => {
                     button.addEventListener('click', () => {
                         state.selectedDate = new Date(state.viewYear, state.viewMonth, day);
                         renderCalendar();
+                        renderSlotButtons();
+                        syncSlots();
                         renderSummary();
                     });
                 }
@@ -178,6 +406,8 @@ const initializeCalendar = () => {
         state.viewMonth = nextDate.getMonth();
         state.viewYear = nextDate.getFullYear();
         renderCalendar();
+        renderSlotButtons();
+        syncSlots();
     });
 
     nextButton?.addEventListener('click', () => {
@@ -185,24 +415,20 @@ const initializeCalendar = () => {
         state.viewMonth = nextDate.getMonth();
         state.viewYear = nextDate.getFullYear();
         renderCalendar();
+        renderSlotButtons();
+        syncSlots();
     });
 
-    slotButtons.forEach((button) => {
-        if (button.classList.contains('is-disabled')) {
-            button.disabled = true;
-            return;
-        }
-
-        button.addEventListener('click', () => {
-            slotButtons.forEach((item) => item.classList.remove('is-selected'));
-            button.classList.add('is-selected');
-            state.selectedTime = button.dataset.slot ?? state.selectedTime;
-            renderSummary();
-        });
-    });
+    slotButtons.forEach(bindSlotButton);
 
     renderCalendar();
+    renderSlotButtons();
+    syncSlots();
     renderSummary();
+
+    if (hasLiveAvailability) {
+        window.setInterval(syncAvailability, 15000);
+    }
 };
 
 const initializeHashNavigation = () => {

@@ -42,6 +42,9 @@
                                     @if ($reservation->is_fresh)
                                         <span class="fresh-badge">Baru Bayar</span>
                                     @endif
+                                    @if ($reservation->review)
+                                        <span class="review-status-badge">Ulasan {{ number_format((float) $reservation->review->rating, 1) }}★</span>
+                                    @endif
                                 </td>
                                 <td>
                                     <strong>{{ $reservation->user->name }}</strong>

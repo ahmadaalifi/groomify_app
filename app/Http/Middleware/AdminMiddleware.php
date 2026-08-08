@@ -16,7 +16,7 @@ class AdminMiddleware
         if (! $user || ! $user->isAdmin()) {
             return redirect()
                 ->route('home')
-                ->with('status', 'Halaman ini hanya bisa diakses admin barbershop.');
+                ->with('error', 'Halaman ini hanya bisa diakses admin barbershop.');
         }
 
         return $next($request);

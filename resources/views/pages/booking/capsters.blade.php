@@ -19,7 +19,7 @@
                     <div class="capster-showcase-body">
                         <div class="capster-showcase-top">
                             <h3>{{ $capster->name }}</h3>
-                            <span class="capster-rating">★ {{ number_format($capster->rating, 1) }}</span>
+                            <span class="capster-rating">★ {{ number_format($capster->average_rating, 1) }}</span>
                         </div>
                         <p class="capster-role-line">{{ $capster->role }}</p>
                         <p class="capster-specialty-copy">Fokus pada {{ strtolower($capster->specialty) }}.</p>

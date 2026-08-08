@@ -17,6 +17,35 @@
     --container: 1180px;
 }
 
+/* Align shell spacing with dominance and keep Groomify logo visible. */
+.brandmark-image {
+    display: block !important;
+    width: auto;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.footer-brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.footer-brand-mark {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    box-shadow: 0 12px 28px rgba(17, 17, 17, 0.14);
+}
+
+.footer-brand-copy {
+    display: grid;
+    gap: 4px;
+}
+
 *,
 *::before,
 *::after {
@@ -140,7 +169,7 @@ img {
 }
 
 .page-body {
-    padding: 34px 0 0;
+    padding: 0;
 }
 
 .flash-wrap {
@@ -1195,6 +1224,18 @@ h3 {
     font-size: 0.84rem;
 }
 
+.auth-alert {
+    width: min(440px, 100%);
+    padding: 14px 16px;
+    border: 1px solid rgba(212, 175, 55, 0.26);
+    border-left: 5px solid var(--gold);
+    border-radius: 14px;
+    background: rgba(212, 175, 55, 0.12);
+    color: #f4e4b0;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
 .form-grid span,
 .label-row {
     color: #645d53;
@@ -1701,25 +1742,83 @@ th {
     text-align: center;
 }
 
+.review-header h1 {
+    max-width: 760px;
+    margin-inline: auto;
+}
+
 .review-summary-chip {
     display: flex;
     align-items: center;
     gap: 14px;
     padding: 14px 18px;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #fff;
+    width: min(100%, 330px);
+    margin-inline: auto;
+    border: 1px solid #2f2f2f;
+    border-radius: 20px;
+    background: #171717;
+    color: #f1ede6;
+    justify-content: flex-start;
+}
+
+.review-summary-chip strong {
+    color: #f1ede6;
+}
+
+.review-summary-chip p {
+    margin: 6px 0 0;
+    color: #b7aea1;
 }
 
 .review-page-form {
     display: grid;
     gap: 22px;
     width: min(100%, 720px);
+    margin-inline: auto;
 }
 
 .review-score-panel {
-    justify-items: center;
-    text-align: center;
+    justify-items: start;
+    text-align: left;
+}
+
+.review-stars {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 10px;
+    width: fit-content;
+}
+
+.review-stars input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.review-stars label {
+    cursor: pointer;
+    color: #d8d1c5;
+    font-size: 3rem;
+    line-height: 1;
+    transition: transform 0.15s ease, color 0.15s ease;
+    user-select: none;
+}
+
+.review-stars label:hover,
+.review-stars label:hover ~ label,
+.review-stars input:checked ~ label {
+    color: var(--gold);
+    transform: translateY(-1px);
+}
+
+.review-page-form .panel {
+    width: 100%;
+    margin-inline: auto;
+    padding: 24px;
+    border-radius: 24px;
+    background: #171717;
+    border: 1px solid #2b2b2b;
 }
 
 .tag-list {
@@ -1737,6 +1836,52 @@ th {
     border-radius: 999px;
     color: #4e4943;
     background: #fff;
+}
+
+.review-page-form .panel h2,
+.review-page-form .review-comment-label > span,
+.review-page-form .service-subtitle {
+    color: #f1ede6;
+}
+
+.review-page-form .panel h2 {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+}
+
+.review-comment-label {
+    display: grid;
+    gap: 10px;
+}
+
+.review-comment-label input,
+.review-comment-label textarea {
+    width: 100%;
+    border: 1px solid #343434;
+    border-radius: 18px;
+    background: #0f0f0f;
+    color: #f3efe7;
+}
+
+.review-comment-label input {
+    min-height: 56px;
+    padding: 0 16px;
+}
+
+.review-comment-label textarea {
+    min-height: 180px;
+    padding: 16px;
+    resize: vertical;
+}
+
+.review-comment-label input::placeholder,
+.review-comment-label textarea::placeholder {
+    color: #8d8578;
+}
+
+.split-actions-footer {
+    width: 100%;
+    margin-inline: auto;
 }
 
 .empty-copy {
@@ -1768,8 +1913,27 @@ th {
     gap: 30px;
 }
 
+.footer-brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.footer-brand-mark {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    box-shadow: 0 12px 28px rgba(17, 17, 17, 0.14);
+}
+
+.footer-brand-copy {
+    display: grid;
+    gap: 4px;
+}
+
 .footer-brand {
-    margin-bottom: 10px;
+    margin-bottom: 0;
     font-size: 2rem;
     font-weight: 800;
     letter-spacing: -0.05em;
@@ -1802,35 +1966,28 @@ th {
 .capster-avatar--oji {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.12)),
-        url('/images/avatar_3.png');
+        url('/images/capsters/herdi.jpg');
 }
 
 .capster-photo--kiki,
 .capster-avatar--kiki {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.12)),
-        url('/images/avatar_2.png');
+        url('/images/capsters/oji.jpg');
 }
 
 .capster-photo--agung,
 .capster-avatar--agung {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.12)),
-        url('/images/avatar_2.png');
+        url('/images/capsters/agung.jpg');
 }
 
 .capster-photo--herdi,
 .capster-avatar--herdi {
     background-image:
         linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.12)),
-        url('/images/avatar_1.png');
-}
-
-.capster-photo--nanda,
-.capster-avatar--nanda {
-    background-image:
-        linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.12)),
-        url('/images/avatar_3.png');
+        url('/images/capsters/kiki.jpg');
 }
 
 .highlight-card,
@@ -2040,11 +2197,11 @@ th {
 
 @media (max-width: 640px) {
     .container {
-        width: min(calc(100% - 20px), var(--container));
+        width: min(calc(100% - 24px), var(--container));
     }
 
     .page-body {
-        padding-top: 20px;
+        padding-top: 0;
     }
 
     .page-stack {
@@ -2082,6 +2239,15 @@ th {
     td {
         padding: 14px 10px;
     }
+}
+
+.brandmark-image {
+    display: block;
+    width: auto;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
 
 /* Groomify monochrome redesign */

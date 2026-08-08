@@ -36,6 +36,12 @@ class Reservation extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
+            'service_id' => 'integer',
+            'barber_id' => 'integer',
+            'subtotal' => 'integer',
+            'fee' => 'integer',
+            'total' => 'integer',
             'reserved_at' => 'datetime',
             'ends_at' => 'datetime',
             'paid_at' => 'datetime',
@@ -55,6 +61,21 @@ class Reservation extends Model
     public function paymentDeadlineAt(): ?Carbon
     {
         return $this->created_at?->copy()->addMinutes(10);
+    }
+
+    public function getServiceFeeAmountAttribute(): int
+    {
+        return 2000;
+    }
+
+    public function getPlatformFeeAmountAttribute(): int
+    {
+        return (int) ceil(((int) $this->subtotal) * 0.11);
+    }
+
+    public function getPlatformFeePercentAttribute(): int
+    {
+        return 11;
     }
 
     public function paymentSecondsLeft(?Carbon $currentTime = null): int

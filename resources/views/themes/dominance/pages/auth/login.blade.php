@@ -25,6 +25,9 @@
 
                 <form class="auth-form" method="POST" action="{{ route('login.store') }}">
                     @csrf
+                    @if (!empty($adminIntent))
+                        <input type="hidden" name="admin_intent" value="1">
+                    @endif
 
                     <label class="field-group">
                         <span>Email Address</span>
